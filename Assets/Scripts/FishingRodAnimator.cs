@@ -543,108 +543,26 @@ public class FishingRodAnimator : MonoBehaviour
 
     void UpdateRodCosmetics()
     {
-        // Check for level-based rod upgrades
-        int levelRod = GetRodForLevel();
-        if (levelRod > currentRodVisual)
+        // Single Basic Rod - no upgrade system
+        // Only apply cosmetics once at start
+        if (currentRodVisual == -1)
         {
-            currentRodVisual = levelRod;
-            ApplyRodCosmetics(levelRod);
-            ShowRodUpgradeNotification(levelRod);
-            return;
-        }
-
-        if (UIManager.Instance == null) return;
-
-        int selectedRod = UIManager.Instance.GetSelectedRodIndex();
-        if (selectedRod == currentRodVisual) return; // No change
-
-        currentRodVisual = selectedRod;
-        ApplyRodCosmetics(selectedRod);
-    }
-
-    // Returns rod index based on player level
-    // Bronze rod (1) at level 10, Silver (2) at 40, Golden (3) at 100, Legendary (4) at 175, Epic (5) at 250
-    int GetRodForLevel()
-    {
-        if (LevelingSystem.Instance == null) return 0;
-
-        int level = LevelingSystem.Instance.GetLevel();
-
-        if (level >= 250) return 5; // Epic rod
-        if (level >= 175) return 4; // Legendary rod
-        if (level >= 100) return 3; // Golden rod
-        if (level >= 40) return 2;  // Silver rod
-        if (level >= 10) return 1;  // Bronze rod
-        return 0; // Basic rod
-    }
-
-    private int lastNotifiedRod = -1;
-
-    void ShowRodUpgradeNotification(int rodIndex)
-    {
-        // Don't show notification for Basic rod (index 0) - that's not an upgrade
-        if (rodIndex <= 0) return;
-
-        // Load persisted notification state to avoid showing upgrades player already earned
-        if (lastNotifiedRod == -1)
-        {
-            lastNotifiedRod = PlayerPrefs.GetInt("LastNotifiedRod", 0);
-        }
-
-        if (rodIndex <= lastNotifiedRod) return;
-        lastNotifiedRod = rodIndex;
-
-        // Persist to PlayerPrefs so we don't show again on reload
-        PlayerPrefs.SetInt("LastNotifiedRod", lastNotifiedRod);
-        PlayerPrefs.Save();
-
-        string[] rodNames = { "Basic", "Bronze", "Silver", "Golden", "Legendary", "Epic" };
-        Color[] rodColors = {
-            Color.gray,
-            new Color(0.8f, 0.5f, 0.2f),     // Bronze
-            new Color(0.75f, 0.75f, 0.8f),   // Silver
-            new Color(1f, 0.85f, 0.2f),      // Golden
-            new Color(0.8f, 0.4f, 1f),       // Legendary purple
-            new Color(1f, 0.5f, 0.3f)        // Epic orange
-        };
-
-        if (rodIndex > 0 && rodIndex < rodNames.Length && UIManager.Instance != null)
-        {
-            UIManager.Instance.ShowLootNotification($"ROD UPGRADE: {rodNames[rodIndex]} Fishing Rod!", rodColors[rodIndex]);
+            currentRodVisual = 0;
+            ApplyRodCosmetics(0);
         }
     }
 
-    // Get rod tier for bonus calculations (higher tier = better chance at rare fish)
+    // Get rod tier - always returns 1 (Basic Rod only, no upgrades)
     public int GetCurrentRodTier()
     {
-        // Rod tiers based on the rod visual index
-        // Tier 1: Basic rod (index 0)
-        // Tier 2: Upgraded rods (index 1-2)
-        // Tier 3: Advanced rods (index 3-4)
-        // Tier 4: Elite rods (index 5-6)
-        // Tier 5: Legendary rods (index 7+)
-        if (currentRodVisual <= 0) return 1;
-        if (currentRodVisual <= 2) return 2;
-        if (currentRodVisual <= 4) return 3;
-        if (currentRodVisual <= 6) return 4;
-        return 5;
+        return 1; // Basic rod tier
     }
 
-    // Set rod tier directly (for rewards like legendary rod from bottle)
+    // Set rod tier - no-op since upgrade system is removed
     public void SetRodTier(int tier)
     {
-        // Set rod visual to highest index for that tier
-        switch (tier)
-        {
-            case 1: currentRodVisual = 0; break;
-            case 2: currentRodVisual = 2; break;
-            case 3: currentRodVisual = 4; break;
-            case 4: currentRodVisual = 6; break;
-            case 5: currentRodVisual = 7; break; // Legendary
-            default: currentRodVisual = 7; break;
-        }
-        ApplyRodCosmetics(currentRodVisual);
-        Debug.Log($"Rod upgraded to Tier {tier}!");
+        // Rod upgrade system removed - only Basic Rod exists
+        Debug.Log("Rod upgrade system removed - using Basic Rod");
     }
 
     void ApplyRodCosmetics(int rodIndex)

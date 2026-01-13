@@ -31,12 +31,8 @@ public class RodSprites : MonoBehaviour
 
     void GenerateAllRodSprites()
     {
+        // Only Basic Rod - upgrade system removed
         rodTextures[0] = CreateBasicRod();
-        rodTextures[1] = CreateBronzeRod();
-        rodTextures[2] = CreateSilverRod();
-        rodTextures[3] = CreateGoldenRod();
-        rodTextures[4] = CreateLegendaryRod();
-        rodTextures[5] = CreateEpicRod();
     }
 
     Texture2D CreateTexture()

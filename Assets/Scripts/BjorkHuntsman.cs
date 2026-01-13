@@ -403,9 +403,9 @@ public class BjorkHuntsman : MonoBehaviour
         }
 
         // Give Dull Knife as quest reward
-        if (WeaponShopNPC.Instance != null)
+        if (WeaponSystem.Instance != null)
         {
-            WeaponShopNPC.Instance.UnlockWeapon("Dull Knife");
+            WeaponSystem.Instance.UnlockWeapon("Dull Knife");
         }
 
         if (UIManager.Instance != null)

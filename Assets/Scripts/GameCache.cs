@@ -30,10 +30,6 @@ public class GameCache : MonoBehaviour
 
     // NPCs - cached by name for quick lookup
     public static ClothingShopNPC ClothingShop { get; private set; }
-    public static GoldieBanksNPC GoldieBanks { get; private set; }
-    public static IceRealmShopNPC IceShop { get; private set; }
-    public static JungleShopNPC JungleShop { get; private set; }
-    public static WeaponShopNPC WeaponShop { get; private set; }
     public static OrangutanVendor OrangutanShop { get; private set; }
     public static TutorialCat TutCat { get; private set; }
     public static CandyCat CandyCatNPC { get; private set; }
@@ -158,10 +154,6 @@ public class GameCache : MonoBehaviour
 
         // Cache NPCs
         if (ClothingShop == null) ClothingShop = FindObjectOfType<ClothingShopNPC>();
-        if (GoldieBanks == null) GoldieBanks = FindObjectOfType<GoldieBanksNPC>();
-        if (IceShop == null) IceShop = FindObjectOfType<IceRealmShopNPC>();
-        if (JungleShop == null) JungleShop = FindObjectOfType<JungleShopNPC>();
-        if (WeaponShop == null) WeaponShop = FindObjectOfType<WeaponShopNPC>();
         if (OrangutanShop == null) OrangutanShop = FindObjectOfType<OrangutanVendor>();
         if (TutCat == null) TutCat = FindObjectOfType<TutorialCat>();
         if (CandyCatNPC == null) CandyCatNPC = FindObjectOfType<CandyCat>();

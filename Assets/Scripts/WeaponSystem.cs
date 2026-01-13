@@ -616,23 +616,13 @@ public class WeaponSystem : MonoBehaviour
         // Show current equipped item
         if (weaponMode && equippedWeapon != null)
         {
-            // Show weapon icon
-            Texture2D icon = WeaponShopNPC.Instance != null ?
-                WeaponShopNPC.Instance.GetWeaponIcon(equippedWeapon.name) : null;
-
-            if (icon != null)
-            {
-                GUI.DrawTexture(new Rect(mainSlot.x + 10, mainSlot.y + 10, 40, 40), icon);
-            }
-            else
-            {
-                GUIStyle weapStyle = new GUIStyle();
-                weapStyle.fontSize = 9;
-                weapStyle.alignment = TextAnchor.MiddleCenter;
-                weapStyle.normal.textColor = Color.white;
-                weapStyle.wordWrap = true;
-                GUI.Label(mainSlot, equippedWeapon.name, weapStyle);
-            }
+            // Show weapon name (WeaponShopNPC removed, just use text)
+            GUIStyle weapStyle = new GUIStyle();
+            weapStyle.fontSize = 9;
+            weapStyle.alignment = TextAnchor.MiddleCenter;
+            weapStyle.normal.textColor = Color.white;
+            weapStyle.wordWrap = true;
+            GUI.Label(mainSlot, equippedWeapon.name, weapStyle);
 
             // Weapon name below
             GUIStyle nameStyle = new GUIStyle();
@@ -680,5 +670,82 @@ public class WeaponSystem : MonoBehaviour
             countStyle.normal.textColor = new Color(0.6f, 0.7f, 0.8f);
             GUI.Label(new Rect(startX, startY + slotSize + 32, slotSize, 12), $"{ownedWeapons.Count} weapons", countStyle);
         }
+    }
+
+    /// <summary>
+    /// Unlocks a weapon by name (used by NPC quest rewards)
+    /// </summary>
+    public void UnlockWeapon(string weaponName)
+    {
+        // Check if already owned
+        if (ownedWeapons.Exists(w => w.name == weaponName))
+        {
+            Debug.Log($"Weapon {weaponName} already owned");
+            return;
+        }
+
+        // Create weapon data based on name
+        WeaponData weapon = null;
+        switch (weaponName)
+        {
+            case "Dull Knife":
+                weapon = new WeaponData("Dull Knife", 50, 12, 1.0f, 1.5f, "A basic knife. Gets the job done.", WeaponType.Knife);
+                break;
+            case "Spear":
+                weapon = new WeaponData("Spear", 250, 12, 1.0f, 3f, "Long reach but same damage as knife.", WeaponType.Spear);
+                break;
+            case "Rapier":
+                weapon = new WeaponData("Rapier", 1000, 10, 0.5f, 2f, "Much faster attacks but slightly less damage.", WeaponType.Rapier);
+                break;
+            case "Lance":
+                weapon = new WeaponData("Lance", 10000, 30, 1.2f, 4f, "Massive golden lance. Devastating damage!", WeaponType.Lance);
+                break;
+            case "Machete":
+                weapon = new WeaponData("Machete", 500, 18, 0.8f, 2f, "A jungle machete. Good all-rounder.", WeaponType.Knife);
+                break;
+            default:
+                Debug.LogWarning($"Unknown weapon: {weaponName}");
+                return;
+        }
+
+        ownedWeapons.Add(weapon);
+        Debug.Log($"Unlocked weapon: {weaponName}!");
+
+        if (UIManager.Instance != null)
+        {
+            UIManager.Instance.ShowLootNotification($"Unlocked: {weaponName}!", new Color(0.8f, 0.6f, 0.5f));
+        }
+    }
+}
+
+public enum WeaponType
+{
+    None,
+    Knife,
+    Spear,
+    Rapier,
+    Lance
+}
+
+[System.Serializable]
+public class WeaponData
+{
+    public string name;
+    public int price;
+    public int damage;
+    public float attackSpeed; // Seconds between attacks
+    public float range;
+    public string description;
+    public WeaponType type;
+
+    public WeaponData(string name, int price, int damage, float attackSpeed, float range, string description, WeaponType type)
+    {
+        this.name = name;
+        this.price = price;
+        this.damage = damage;
+        this.attackSpeed = attackSpeed;
+        this.range = range;
+        this.description = description;
+        this.type = type;
     }
 }

@@ -8,7 +8,6 @@ public class NPCInteraction : MonoBehaviour
     public string npcName = "Old Captain";
 
     private bool isDialogOpen = false;
-    private GameObject questMarker;
 
     void Awake()
     {
@@ -24,9 +23,6 @@ public class NPCInteraction : MonoBehaviour
 
     void Start()
     {
-        // Find quest marker child object
-        questMarker = transform.Find("QuestMarker")?.gameObject;
-
         // Add a collider for click detection if not present
         if (GetComponent<Collider>() == null)
         {
@@ -41,9 +37,6 @@ public class NPCInteraction : MonoBehaviour
     {
         if (!MainMenu.GameStarted) return;
 
-        // Update quest marker visibility
-        UpdateQuestMarker();
-
         // Check for left click on NPC
         if (Input.GetMouseButtonDown(0) && !isDialogOpen)
         {
@@ -54,30 +47,6 @@ public class NPCInteraction : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Escape) && isDialogOpen)
         {
             CloseDialog();
-        }
-    }
-
-    void UpdateQuestMarker()
-    {
-        if (questMarker == null) return;
-
-        // Show marker if there's a pending quest, hide if player has active quest
-        bool showMarker = QuestSystem.Instance != null &&
-                         QuestSystem.Instance.HasPendingQuest() &&
-                         !QuestSystem.Instance.HasActiveQuest();
-
-        questMarker.SetActive(showMarker);
-
-        // Bobbing animation for quest marker
-        if (showMarker)
-        {
-            float bob = Mathf.Sin(Time.time * 3f) * 0.1f;
-            questMarker.transform.localPosition = new Vector3(0, 1.3f + bob, 0);
-
-            // Also animate the stick below it
-            Transform stick = transform.Find("QuestMarker")?.GetComponent<Transform>();
-            // Rotation for visibility
-            questMarker.transform.Rotate(Vector3.up * 60 * Time.deltaTime);
         }
     }
 

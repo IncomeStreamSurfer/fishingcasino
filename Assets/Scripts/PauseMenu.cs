@@ -534,7 +534,7 @@ public class PauseMenu : MonoBehaviour
         // Load gold
         if (GameManager.Instance != null)
         {
-            GameManager.Instance.coins = PlayerPrefs.GetInt($"Save{slot}_Gold", 0);
+            GameManager.Instance.SetCoins(PlayerPrefs.GetInt($"Save{slot}_Gold", 0));
             GameManager.Instance.totalFishCaught = PlayerPrefs.GetInt($"Save{slot}_FishCaught", 0);
         }
 

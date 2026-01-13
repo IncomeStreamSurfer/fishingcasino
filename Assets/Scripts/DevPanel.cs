@@ -462,7 +462,7 @@ public class DevPanel : MonoBehaviour
     {
         if (GameManager.Instance != null)
         {
-            GameManager.Instance.coins = 0;
+            GameManager.Instance.SetCoins(0);
             GameManager.Instance.totalFishCaught = 0;
             GameManager.Instance.fishInventory.Clear();
         }

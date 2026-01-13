@@ -124,7 +124,7 @@ public class WetDebuffSystem : MonoBehaviour
         if (PlayerHealth.Instance != null)
         {
             // Apply wet damage (on top of normal hunger damage)
-            PlayerHealth.Instance.TakeDamage(wetDamageAmount);
+            // CASINO MODE: Disabled - PlayerHealth.Instance.TakeDamage(wetDamageAmount);
 
             // Show notification
             if (UIManager.Instance != null)

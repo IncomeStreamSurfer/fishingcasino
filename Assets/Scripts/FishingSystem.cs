@@ -64,6 +64,11 @@ public class FishingSystem : MonoBehaviour
     private const float JACKPOT_DURATION = 5f;
     private AudioSource jackpotAudioSource;
 
+    // Casino gold system - dynamic value for current catch
+    private int currentCasinoGoldValue = 0;
+    private float currentMultiplier = 1f;
+    private bool currentWasJackpot = false;
+
     // Cached textures for OnGUI performance
     private Texture2D popupBgTex;
     private Texture2D bottleBgTex;
@@ -732,20 +737,15 @@ public class FishingSystem : MonoBehaviour
         }
         else if (roll < 6.05f)
         {
-            // 1% - Legendary Rod upgrade
-            bottleRewardText = "LEGENDARY ROD FOUND!";
+            // 1% - Legendary Treasure (rod upgrade system removed)
+            int treasureCoins = 75000;
+            bottleRewardText = $"LEGENDARY TREASURE! +{treasureCoins} coins!";
             bottleRewardColor = new Color(1f, 0.5f, 0f);
-            // Upgrade player's rod to max tier
-            // Use cached player reference for performance
-            if (GameCache.IsPlayerValid())
+            if (GameManager.Instance != null)
             {
-                FishingRodAnimator rodAnimator = GameCache.PlayerObject.GetComponent<FishingRodAnimator>();
-                if (rodAnimator != null)
-                {
-                    rodAnimator.SetRodTier(5); // Max tier
-                }
+                GameManager.Instance.AddCoins(treasureCoins);
             }
-            Debug.Log("LEGENDARY ROD - Tier 5!");
+            Debug.Log($"LEGENDARY TREASURE - {treasureCoins} coins!");
         }
         else if (roll < 16.05f)
         {
@@ -811,6 +811,23 @@ public class FishingSystem : MonoBehaviour
     // Called by FishingRodAnimator when player successfully reels in during a bite
     public void CompleteCatch()
     {
+        // CASINO SYSTEM: Check if player can afford entry fee
+        if (CasinoOddsManager.Instance != null)
+        {
+            if (!CasinoOddsManager.Instance.CanAffordToFish())
+            {
+                if (UIManager.Instance != null)
+                {
+                    UIManager.Instance.ShowLootNotification("Not enough gold! Need " + CasinoOddsManager.ENTRY_COST_GOLD + "g", Color.red);
+                }
+                isFishing = false;
+                StartCoroutine(ResetCooldown());
+                return;
+            }
+            // Pay the entry fee
+            CasinoOddsManager.Instance.PayEntryFee();
+        }
+
         // Check for JACKPOT - 1 in 100,000 chance to win 1 MILLION GOLD!
         if (Random.Range(0, 100000) == 0)
         {
@@ -818,22 +835,23 @@ public class FishingSystem : MonoBehaviour
             return; // Skip normal fish
         }
 
-        // Check if player should find tackle box (10% chance during quest)
-        if (WetsuitPeteQuests.Instance != null && WetsuitPeteQuests.Instance.IsTackleBoxQuestActive())
-        {
-            if (Random.Range(0f, 100f) < 10f)
-            {
-                // Found the tackle box!
-                WetsuitPeteQuests.Instance.OnTackleBoxFound();
-                SpawnTackleBoxEffect();
-                Debug.Log("TACKLE BOX FOUND! Return to Wetsuit Pete!");
-                isFishing = false;
-                StartCoroutine(ResetCooldown());
-                return;
-            }
-        }
-
         FishData fish = GetRandomFish();
+
+        // ========== CASINO GOLD CALCULATION ==========
+        // Calculate dynamic gold value with scratch-card style variance
+        if (CasinoOddsManager.Instance != null)
+        {
+            currentCasinoGoldValue = CasinoOddsManager.Instance.CalculateCasinoGoldValue(fish);
+            currentMultiplier = CasinoOddsManager.Instance.GetLastCatchMultiplier();
+            currentWasJackpot = CasinoOddsManager.Instance.WasLastCatchJackpot();
+        }
+        else
+        {
+            // Fallback to base value if casino manager not available
+            currentCasinoGoldValue = fish.coinValue;
+            currentMultiplier = 1f;
+            currentWasJackpot = false;
+        }
 
         // ========== SPECIAL FISH HANDLING ==========
         if (fish.isSpecialFish)
@@ -947,53 +965,24 @@ public class FishingSystem : MonoBehaviour
             LevelingSystem.Instance.AddXP(xp);
         }
 
-        // ========== PASSIVE GOLD REWARDS ==========
-        // Base gold: 1-25 per fish
-        int passiveGold = Random.Range(1, 26);
-
-        // 10% chance for bonus 100-500 gold
-        if (Random.Range(0f, 100f) < 10f)
+        // ========== CASINO GOLD REWARDS ==========
+        // Award the dynamically calculated casino gold value
+        if (GameManager.Instance != null && currentCasinoGoldValue > 0)
         {
-            int bonusGold = Random.Range(100, 501);
-            passiveGold += bonusGold;
-            if (UIManager.Instance != null)
+            GameManager.Instance.AddCoins(currentCasinoGoldValue);
+            Debug.Log($"Casino gold reward: {currentCasinoGoldValue}g (x{currentMultiplier:F1})");
+
+            // Show jackpot notification for big multipliers
+            if (currentWasJackpot && UIManager.Instance != null)
             {
-                UIManager.Instance.ShowLootNotification($"BONUS: +{bonusGold}g!", new Color(1f, 0.9f, 0.3f));
+                UIManager.Instance.ShowLootNotification($"JACKPOT! x{currentMultiplier:F1}!", new Color(1f, 0.85f, 0.2f));
             }
-        }
-
-        // 1% chance for big bonus 500 gold
-        if (Random.Range(0f, 100f) < 1f)
-        {
-            passiveGold += 500;
-            if (UIManager.Instance != null)
-            {
-                UIManager.Instance.ShowLootNotification("LUCKY CATCH! +500g!", new Color(1f, 0.85f, 0.2f));
-            }
-        }
-
-        if (GameManager.Instance != null && passiveGold > 0)
-        {
-            GameManager.Instance.AddCoins(passiveGold);
-            Debug.Log($"Passive gold reward: {passiveGold}g");
-        }
-
-        // Update quest progress - Old Captain's quests
-        if (QuestSystem.Instance != null)
-        {
-            QuestSystem.Instance.OnFishCaught(fish.id);
-        }
-
-        // Update Wetsuit Pete's quest progress
-        if (WetsuitPeteQuests.Instance != null)
-        {
-            WetsuitPeteQuests.Instance.OnFishCaught(fish.id);
         }
 
         // Spawn fish visual from water
         SpawnCatchEffects(fish);
 
-        Debug.Log("Caught: " + fish.fishName + " (" + fish.rarity + ") - Worth " + fish.coinValue + " gold!");
+        Debug.Log("Caught: " + fish.fishName + " (" + fish.rarity + ") - Worth " + currentCasinoGoldValue + " gold (x" + currentMultiplier.ToString("F1") + ")!");
 
         isFishing = false;
         StartCoroutine(ResetCooldown());
@@ -1128,6 +1117,18 @@ public class FishingSystem : MonoBehaviour
 
         // Play celebration sounds for ALL fish catches
         PlayRareFishChime(fish.rarity);
+
+        // Play casino win sound based on rarity
+        if (CasinoAudioManager.Instance != null)
+        {
+            CasinoAudioManager.Instance.PlayWinSound(fish.rarity);
+        }
+
+        // Spawn gold particle burst for Epic, Legendary, and Mythic fish
+        if (fish.rarity >= Rarity.Epic && GoldParticleSystem.Instance != null)
+        {
+            GoldParticleSystem.Instance.SpawnCoinBurst(spawnPos, fish.rarity);
+        }
 
         // Check if epic or legendary - show special glowing golden fish
         if (fish.rarity == Rarity.Epic || fish.rarity == Rarity.Legendary || fish.rarity == Rarity.Mythic)
@@ -2183,6 +2184,18 @@ public class FishingSystem : MonoBehaviour
         catchPopupFish = fish;
         catchPopupTimer = CATCH_POPUP_DURATION;
 
+        // Spawn UI sparkles around the popup for rare+ catches
+        if (fish.rarity >= Rarity.Rare && GoldParticleSystem.Instance != null)
+        {
+            // Calculate popup rect for sparkles (center of screen, approximately)
+            float popupWidth = 200;
+            float popupHeight = 110;
+            float popupX = (Screen.width - popupWidth) / 2;
+            float popupY = Screen.height * 0.35f;
+            Rect popupRect = new Rect(popupX, popupY, popupWidth, popupHeight);
+            GoldParticleSystem.Instance.SpawnUISparkles(popupRect, fish.rarity);
+        }
+
         while (catchPopupTimer > 0)
         {
             catchPopupTimer -= Time.deltaTime;
@@ -2200,6 +2213,9 @@ public class FishingSystem : MonoBehaviour
         {
             DrawJackpotPopup();
         }
+
+        // Always draw casino session tracker (top-left corner)
+        DrawCasinoSessionTracker();
 
         // Performance: Skip frames when not actively needed
         if (!showingCatchPopup && !showingBottlePopup)
@@ -2220,7 +2236,7 @@ public class FishingSystem : MonoBehaviour
 
         // Popup dimensions - larger to fit all info
         float popupWidth = 240;
-        float popupHeight = 130;
+        float popupHeight = 145;
         float popupX = (Screen.width - popupWidth) / 2;
         float popupY = Screen.height * 0.22f;
 
@@ -2276,27 +2292,54 @@ public class FishingSystem : MonoBehaviour
         // Get XP value for this fish
         int xpValue = LevelingSystem.GetFishXP(catchPopupFish.rarity);
 
-        // Gold value
+        // Gold value with casino multiplier
         GUIStyle goldStyle = new GUIStyle();
         goldStyle.fontSize = 13;
         goldStyle.fontStyle = FontStyle.Bold;
-        goldStyle.normal.textColor = new Color(1f, 0.85f, 0.3f);
-        GUI.Label(new Rect(textX, popupY + 72, 75, 20), $"+{catchPopupFish.coinValue}g", goldStyle);
+        // Color based on multiplier (green for profit, red for loss)
+        if (currentMultiplier >= 2.0f)
+            goldStyle.normal.textColor = new Color(1f, 0.85f, 0.2f); // Golden for big wins
+        else if (currentMultiplier >= 1.0f)
+            goldStyle.normal.textColor = new Color(0.5f, 0.9f, 0.5f); // Green for profit
+        else
+            goldStyle.normal.textColor = new Color(0.9f, 0.6f, 0.4f); // Orange for loss
+        GUI.Label(new Rect(textX, popupY + 72, 85, 20), $"+{currentCasinoGoldValue}g", goldStyle);
+
+        // Multiplier display
+        GUIStyle multStyle = new GUIStyle();
+        multStyle.fontSize = 11;
+        multStyle.fontStyle = FontStyle.Bold;
+        if (currentWasJackpot)
+            multStyle.normal.textColor = new Color(1f, 0.85f, 0.2f); // Golden for jackpot
+        else if (currentMultiplier >= 1.0f)
+            multStyle.normal.textColor = new Color(0.5f, 0.9f, 0.5f);
+        else
+            multStyle.normal.textColor = new Color(0.8f, 0.5f, 0.4f);
+        string multText = currentWasJackpot ? $"{currentMultiplier:F1}x!" : $"{currentMultiplier:F1}x";
+        GUI.Label(new Rect(textX + 75, popupY + 74, 50, 16), multText, multStyle);
 
         // XP value
         GUIStyle xpStyle = new GUIStyle();
         xpStyle.fontSize = 13;
         xpStyle.fontStyle = FontStyle.Bold;
         xpStyle.normal.textColor = new Color(0.4f, 0.9f, 1f);
-        GUI.Label(new Rect(textX + 70, popupY + 72, 75, 20), $"+{xpValue} XP", xpStyle);
+        GUI.Label(new Rect(textX, popupY + 90, 75, 20), $"+{xpValue} XP", xpStyle);
 
-        // "CAUGHT!" banner at bottom
+        // "CAUGHT!" banner - show JACKPOT for big multipliers
         GUIStyle caughtStyle = new GUIStyle();
         caughtStyle.fontSize = 12;
         caughtStyle.fontStyle = FontStyle.Bold;
-        caughtStyle.normal.textColor = new Color(0.6f, 0.8f, 0.6f);
         caughtStyle.alignment = TextAnchor.MiddleCenter;
-        GUI.Label(new Rect(popupX, popupY + 100, popupWidth, 20), "~ CAUGHT! ~", caughtStyle);
+        if (currentWasJackpot)
+        {
+            caughtStyle.normal.textColor = new Color(1f, 0.85f, 0.2f);
+            GUI.Label(new Rect(popupX, popupY + 110, popupWidth, 20), "JACKPOT!", caughtStyle);
+        }
+        else
+        {
+            caughtStyle.normal.textColor = new Color(0.6f, 0.8f, 0.6f);
+            GUI.Label(new Rect(popupX, popupY + 110, popupWidth, 20), "~ CAUGHT! ~", caughtStyle);
+        }
 
         GUI.color = Color.white;
 
@@ -2305,6 +2348,76 @@ public class FishingSystem : MonoBehaviour
 
         // Draw bottle popup if active
         DrawBottlePopup();
+    }
+
+    void DrawCasinoSessionTracker()
+    {
+        if (CasinoOddsManager.Instance == null) return;
+        if (!MainMenu.GameStarted) return;
+
+        // Session tracker in top-left corner
+        float panelWidth = 160;
+        float panelHeight = 85;
+        float panelX = 10;
+        float panelY = 10;
+
+        // Semi-transparent background
+        Texture2D bgTex = new Texture2D(1, 1);
+        bgTex.SetPixel(0, 0, new Color(0.05f, 0.08f, 0.12f, 0.75f));
+        bgTex.Apply();
+        GUI.DrawTexture(new Rect(panelX, panelY, panelWidth, panelHeight), bgTex);
+
+        // Border
+        Texture2D borderTex = new Texture2D(1, 1);
+        borderTex.SetPixel(0, 0, new Color(0.3f, 0.5f, 0.3f));
+        borderTex.Apply();
+        GUI.DrawTexture(new Rect(panelX, panelY, panelWidth, 2), borderTex);
+        GUI.DrawTexture(new Rect(panelX, panelY + panelHeight - 2, panelWidth, 2), borderTex);
+        GUI.DrawTexture(new Rect(panelX, panelY, 2, panelHeight), borderTex);
+        GUI.DrawTexture(new Rect(panelX + panelWidth - 2, panelY, 2, panelHeight), borderTex);
+
+        // Title
+        GUIStyle titleStyle = new GUIStyle();
+        titleStyle.fontSize = 11;
+        titleStyle.fontStyle = FontStyle.Bold;
+        titleStyle.normal.textColor = new Color(0.8f, 0.9f, 0.8f);
+        titleStyle.alignment = TextAnchor.MiddleCenter;
+        GUI.Label(new Rect(panelX, panelY + 4, panelWidth, 16), "CASINO SESSION", titleStyle);
+
+        // Stats
+        GUIStyle statStyle = new GUIStyle();
+        statStyle.fontSize = 10;
+        statStyle.normal.textColor = Color.white;
+
+        int spent = CasinoOddsManager.Instance.GetSessionGoldSpent();
+        int earned = CasinoOddsManager.Instance.GetSessionGoldEarned();
+        int netPL = CasinoOddsManager.Instance.GetNetProfitLoss();
+        int catches = CasinoOddsManager.Instance.GetSessionCatchCount();
+
+        // Entry cost display
+        statStyle.normal.textColor = new Color(0.8f, 0.6f, 0.4f);
+        GUI.Label(new Rect(panelX + 8, panelY + 22, panelWidth - 16, 14), $"Spent: {spent}g", statStyle);
+
+        // Earned display
+        statStyle.normal.textColor = new Color(1f, 0.85f, 0.3f);
+        GUI.Label(new Rect(panelX + 8, panelY + 36, panelWidth - 16, 14), $"Earned: {earned}g", statStyle);
+
+        // Net profit/loss - green for profit, red for loss
+        if (netPL >= 0)
+            statStyle.normal.textColor = new Color(0.4f, 0.9f, 0.4f);
+        else
+            statStyle.normal.textColor = new Color(0.9f, 0.4f, 0.4f);
+        string sign = netPL >= 0 ? "+" : "";
+        GUI.Label(new Rect(panelX + 8, panelY + 50, panelWidth - 16, 14), $"Net: {sign}{netPL}g", statStyle);
+
+        // Catches and jackpots
+        statStyle.normal.textColor = new Color(0.7f, 0.8f, 0.9f);
+        int jackpots = CasinoOddsManager.Instance.GetJackpotCount();
+        GUI.Label(new Rect(panelX + 8, panelY + 64, panelWidth - 16, 14), $"Catches: {catches} | Jackpots: {jackpots}", statStyle);
+
+        // Cleanup
+        Object.Destroy(bgTex);
+        Object.Destroy(borderTex);
     }
 
     void DrawBottlePopup()
@@ -2481,21 +2594,10 @@ public class FishingSystem : MonoBehaviour
     }
 
     // Get rod tier bonus for special fish chances
+    // Rod upgrade system removed - always returns 0
     float GetRodTierBonus()
     {
-        // Use cached player reference for performance
-        if (GameCache.IsPlayerValid())
-        {
-            FishingRodAnimator rodAnimator = GameCache.PlayerObject.GetComponent<FishingRodAnimator>();
-            if (rodAnimator != null)
-            {
-                // Higher tier rods increase special fish chances
-                // Tier 1 = 0%, Tier 2 = 10%, Tier 3 = 25%, Tier 4 = 50%, Tier 5 = 100%
-                int tier = rodAnimator.GetCurrentRodTier();
-                return (tier - 1) * 0.25f; // 0, 0.25, 0.5, 0.75, 1.0
-            }
-        }
-        return 0f;
+        return 0f; // No rod bonuses - only Basic Rod exists
     }
 
     FishData GetRandomFish()
@@ -2543,20 +2645,6 @@ public class FishingSystem : MonoBehaviour
 
         // ========== MAIN FISH SELECTION (Weighted Pool) ==========
         // All fish including Rare/Epic buff fish are in the weighted pool now
-
-        // Check if salmon quest is active - 40% chance to get salmon
-        if (WetsuitPeteQuests.Instance != null && WetsuitPeteQuests.Instance.IsSalmonQuestActive())
-        {
-            if (Random.Range(0f, 100f) < 40f)
-            {
-                FishData salmon = fishDatabase.Find(f => f.id == "salmon");
-                if (salmon != null)
-                {
-                    Debug.Log("Salmon quest bonus triggered!");
-                    return salmon;
-                }
-            }
-        }
 
         // Apply luck bonus - increases rare fish chances
         float luckBonus = UIManager.Instance != null ? UIManager.Instance.GetLuckBonus() : 0f;

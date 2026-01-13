@@ -641,9 +641,6 @@ public class PlayerController : MonoBehaviour
         if (BBQStation.Instance != null && BBQStation.Instance.IsOpen()) return true;
         if (ClothingShopNPC.Instance != null && ClothingShopNPC.Instance.IsShopOpen()) return true;
         if (WetsuitPeteQuests.Instance != null && WetsuitPeteQuests.Instance.IsDialogueOpen()) return true;
-        if (GoldieBanksNPC.Instance != null && GoldieBanksNPC.Instance.IsDialogueOpen()) return true;
-        if (IceRealmShopNPC.Instance != null && IceRealmShopNPC.Instance.IsShopOpen()) return true;
-        if (WeaponShopNPC.Instance != null && WeaponShopNPC.Instance.IsShopOpen()) return true;
         if (PauseMenu.IsPaused) return true;
         return false;
     }

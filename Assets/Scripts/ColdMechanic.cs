@@ -122,7 +122,7 @@ public class ColdMechanic : MonoBehaviour
         if (PlayerHealth.Instance != null)
         {
             // Apply cold damage with custom death message
-            PlayerHealth.Instance.TakeDamage(coldDamageAmount, "You froze to death in the cold night...");
+            // CASINO MODE: Disabled - PlayerHealth.Instance.TakeDamage(coldDamageAmount, "You froze to death in the cold night...");
 
             // Show notification
             if (UIManager.Instance != null)

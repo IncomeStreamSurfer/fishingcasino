@@ -269,8 +269,6 @@ public class FishInventoryPanel : MonoBehaviour
             return true;
         if (GameCache.WetsuitPete != null && Vector3.Distance(playerPos, GameCache.WetsuitPete.transform.position) < interactRange)
             return true;
-        if (GameCache.GoldieBanks != null && Vector3.Distance(playerPos, GameCache.GoldieBanks.transform.position) < interactRange)
-            return true;
         if (GameCache.TutCat != null && Vector3.Distance(playerPos, GameCache.TutCat.transform.position) < interactRange)
             return true;
 
@@ -584,10 +582,6 @@ public class FishInventoryPanel : MonoBehaviour
         // Check if near BBQ for cooking
         bool nearBBQ = BBQStation.IsPlayerNearBBQ();
 
-        // Check if near Chef for making buffs
-        bool nearChef = ChefNPC.IsPlayerNearChef();
-        bool hasCompletedQuest = ChefNPC.HasCompletedFirstQuest();
-
         // Hint messages when actions are unavailable
         if (!sellModeEnabled && !nearBBQ && fishList.Count > 0)
         {
@@ -657,13 +651,6 @@ public class FishInventoryPanel : MonoBehaviour
                         if (sellBtnRect.Contains(mousePos))
                             clickedButton = true;
                     }
-                    // Check MAKE BUFF button area
-                    else if (nearChef && hasCompletedQuest && !sellModeEnabled && fish.isSpecialFish && IsBuffFish(fish.id))
-                    {
-                        Rect buffBtnRect = new Rect(listArea.x + itemRect.x + 150, listY + itemY + 14, 50, 18);
-                        if (buffBtnRect.Contains(mousePos))
-                            clickedButton = true;
-                    }
                     // Check COOK button area
                     else if (nearBBQ && !sellModeEnabled && !fish.isSpecialFish)
                     {
@@ -703,15 +690,14 @@ public class FishInventoryPanel : MonoBehaviour
                 // Rarity
                 GUI.Label(new Rect(itemRect.x + 52, itemRect.y + 24, 100, 16), fish.rarity.ToString(), cachedRarityStyle);
 
-                // Buff indicator - show if fish has a cooking buff or health buff ability
+                // Buff indicator - show if fish has a cooking buff ability
                 bool hasCookBuff = FishBuffSystem.Instance != null && FishBuffSystem.Instance.GetBuffByFishId(fish.id) != null;
-                bool hasHealthBuff = fish.healthBuff != HealthBuffType.None;
 
-                if (hasCookBuff || hasHealthBuff)
+                if (hasCookBuff)
                 {
                     // Draw small buff tag with appropriate label
                     Rect buffTagRect = new Rect(itemRect.x + 115, itemRect.y + 24, 55, 14);
-                    Color tagColor = hasCookBuff ? new Color(0.5f, 0.3f, 0.7f, 0.9f) : new Color(0.3f, 0.6f, 0.3f, 0.9f);
+                    Color tagColor = new Color(0.5f, 0.3f, 0.7f, 0.9f);
                     GUI.DrawTexture(buffTagRect, GetOrCreateColorTexture(tagColor));
 
                     GUIStyle buffTagStyle = new GUIStyle();
@@ -720,11 +706,7 @@ public class FishInventoryPanel : MonoBehaviour
                     buffTagStyle.alignment = TextAnchor.MiddleCenter;
                     buffTagStyle.normal.textColor = Color.white;
 
-                    // Show buff type
-                    string buffText = hasCookBuff ? "COOKABLE" :
-                                     fish.healthBuff == HealthBuffType.InstantFullHealth ? "FULL HP" :
-                                     fish.healthBuff == HealthBuffType.MaxHealthTimed ? "MAX HP" : "BUFF";
-                    GUI.Label(buffTagRect, buffText, buffTagStyle);
+                    GUI.Label(buffTagRect, "COOKABLE", buffTagStyle);
                 }
 
                 // Count
@@ -752,7 +734,6 @@ public class FishInventoryPanel : MonoBehaviour
                 if (sellModeEnabled && fish.coinValue > 0)
                 {
                     Rect sellBtnRect = new Rect(itemRect.x + 160, itemRect.y + 14, 32, 18);
-                    Rect globalSellBtnRect = new Rect(listArea.x + sellBtnRect.x, listY + itemY + sellBtnRect.y, sellBtnRect.width, sellBtnRect.height);
 
                     // Special fish get golden sell button
                     Color btnColor = fish.isSpecialFish ? new Color(0.7f, 0.5f, 0.2f) : new Color(0.2f, 0.6f, 0.3f);
@@ -762,20 +743,6 @@ public class FishInventoryPanel : MonoBehaviour
                     if (GUI.Button(sellBtnRect, "", GUIStyle.none))
                     {
                         SellFish(fish.id, fish.coinValue, fish.isSpecialFish);
-                        Event.current.Use();
-                    }
-                }
-                // MAKE BUFF button when near Chef, quest completed, and fish is a buff fish
-                else if (nearChef && hasCompletedQuest && !sellModeEnabled && fish.isSpecialFish && IsBuffFish(fish.id))
-                {
-                    Rect buffBtnRect = new Rect(itemRect.x + 150, itemRect.y + 14, 50, 18);
-                    Color btnColor = new Color(0.6f, 0.3f, 0.8f); // Purple color for buff
-                    GUI.DrawTexture(buffBtnRect, GetOrCreateColorTexture(btnColor));
-                    GUI.Label(buffBtnRect, "MAKE BUFF", cachedMakeBuffBtnStyle);
-
-                    if (GUI.Button(buffBtnRect, "", GUIStyle.none))
-                    {
-                        MakeBuffFromFish(fish.id);
                         Event.current.Use();
                     }
                 }
@@ -1044,6 +1011,12 @@ public class FishInventoryPanel : MonoBehaviour
             // Play coin sound
             PlayCoinSound();
 
+            // Play casino gold deposit sound
+            if (CasinoAudioManager.Instance != null)
+            {
+                CasinoAudioManager.Instance.PlayGoldDeposit();
+            }
+
             // Show notification with gold AND XP
             int xpAwarded = LevelingSystem.GetFishXP(fish.rarity);
             if (UIManager.Instance != null)
@@ -1087,6 +1060,12 @@ public class FishInventoryPanel : MonoBehaviour
 
             // Play coin sound
             PlayCoinSound();
+
+            // Play casino gold deposit sound
+            if (CasinoAudioManager.Instance != null)
+            {
+                CasinoAudioManager.Instance.PlayGoldDeposit();
+            }
 
             // Show notification with gold AND XP
             int xpAwarded = fishData != null ? LevelingSystem.GetFishXP(fishData.rarity) : 5;

@@ -228,6 +228,12 @@ public class MainMenu : MonoBehaviour
 
     void OnGUI()
     {
+        // If CasinoMainMenu is active, let it handle the menu display
+        if (CasinoMainMenu.CasinoMenuActive)
+        {
+            return; // Casino menu takes precedence
+        }
+
         // Performance: Skip frames when not actively needed (menu is less critical)
         if (!GameStarted)
         {
@@ -779,9 +785,15 @@ public class MainMenu : MonoBehaviour
         // Reset game state for new game
         if (GameManager.Instance != null)
         {
-            GameManager.Instance.coins = 0;
+            GameManager.Instance.SetCoins(0);
             GameManager.Instance.totalFishCaught = 0;
             GameManager.Instance.fishInventory.Clear();
+        }
+
+        // Play casino session start sound
+        if (CasinoAudioManager.Instance != null)
+        {
+            CasinoAudioManager.Instance.PlaySessionStart();
         }
 
         Debug.Log("Starting new game!");
@@ -795,8 +807,14 @@ public class MainMenu : MonoBehaviour
         // Load saved data
         if (GameManager.Instance != null)
         {
-            GameManager.Instance.coins = save.gold;
+            GameManager.Instance.SetCoins(save.gold);
             GameManager.Instance.totalFishCaught = save.fishCaught;
+        }
+
+        // Play casino session start sound
+        if (CasinoAudioManager.Instance != null)
+        {
+            CasinoAudioManager.Instance.PlaySessionStart();
         }
 
         // TODO: Load XP, level, equipment, etc.

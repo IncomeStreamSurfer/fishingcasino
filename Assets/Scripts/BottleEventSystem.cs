@@ -329,13 +329,13 @@ public class BottleEventSystem : MonoBehaviour
             return loot;
         }
 
-        // 1% chance = Epic Fishing Rod
+        // 1% chance = Legendary Treasure (replaced Epic Fishing Rod - rod upgrade system removed)
         if (roll < 1.5f)
         {
-            loot.itemName = "EPIC FISHING ROD!";
-            loot.description = "A LEGENDARY rod of IMMENSE POWER!";
-            loot.lootType = LootType.EpicFishingRod;
-            loot.value = 1;
+            loot.itemName = "LEGENDARY TREASURE!";
+            loot.description = "An ancient treasure worth 75,000 coins!";
+            loot.lootType = LootType.Coins;
+            loot.value = 75000;
             loot.displayColor = new Color(0.6f, 0.2f, 0.8f);
             loot.isRare = true;
             return loot;
@@ -485,13 +485,9 @@ public class BottleEventSystem : MonoBehaviour
                 break;
 
             case LootType.EpicFishingRod:
+                // Rod upgrade system removed - this case should no longer be reached
+                // but keeping for backwards compatibility
                 hasEpicFishingRod = true;
-                // The rod is already unlocked via UIManager checking hasEpicFishingRod
-                // But also notify the rod animator to upgrade
-                if (FishingRodAnimator.Instance != null)
-                {
-                    FishingRodAnimator.Instance.SetRodTier(5); // Epic tier
-                }
                 break;
 
             case LootType.GroovyMarlinRing:

@@ -18,7 +18,7 @@ public class PlayerHealth : MonoBehaviour
     private float maxHealth = 100f;
     private float currentHealth = 100f;
     private float healthDecayTimer = 0f;
-    private float healthDecayInterval = 5f; // 5 seconds - hunger is punishing!
+    private float healthDecayInterval = 2f; // CASINO TIMER - 1 HP every 2 sec // 5 seconds - hunger is punishing!
 
     // Death state
     private bool isDead = false;
@@ -135,11 +135,11 @@ public class PlayerHealth : MonoBehaviour
         if (healthDecayTimer >= healthDecayInterval)
         {
             healthDecayTimer = 0f;
-            TakeDamage(1f); // No custom death message for hunger - just default "YOU DIED"
+            DrainHealthInternal(1f); // CASINO TIMER - cannot be prevented!
         }
 
         // Check for drowning
-        CheckDrowning();
+        // CheckDrowning(); // CASINO MODE: Disabled
 
         // Check for low health warning
         showLowHealthWarning = (currentHealth <= 5f && currentHealth > 0f) || isDrowning;
@@ -314,76 +314,38 @@ public class PlayerHealth : MonoBehaviour
         }
     }
 
-    public bool IsDrowning() => isDrowning;
+    public bool IsDrowning() => false; // CASINO MODE: Drowning disabled
 
-    public void TakeDamage(float damage)
-    {
-        TakeDamage(damage, ""); // Call overload with no custom message
-    }
 
-    public void TakeDamage(float damage, string deathMessage)
-    {
-        TakeDamage(damage, deathMessage, false);
-    }
+    // CASINO MODE: Internal timer drain - the ONLY way to lose health
+    private int goldLostOnDeath = 0;
+    public int GetGoldLostOnDeath() => goldLostOnDeath;
 
-    public void TakeDamage(float damage, string deathMessage, bool bypassProtection)
+    void DrainHealthInternal(float amount)
     {
         if (isDead) return;
-
-        // Snapper's Delight buff - no health loss (unless bypassed by poison)
-        if (!bypassProtection && FishBuffSystem.Instance != null && FishBuffSystem.Instance.HasHealthProtection())
-        {
-            return; // Protected!
-        }
-
-        currentHealth -= damage;
+        currentHealth -= amount;
         currentHealth = Mathf.Max(0, currentHealth);
-
-        // Spike heart rate when taking significant damage (not tiny drowning ticks)
-        if (damage >= 1f)
-        {
-            // Add a BPM boost based on damage amount
-            float boostAmount = Mathf.Min(damage * 10f, 50f); // 10 BPM per damage, capped at 50
-            attackBPMBoost = Mathf.Max(attackBPMBoost, boostAmount); // Keep the highest boost active
-        }
-
         if (currentHealth <= 0)
         {
-            // Set custom death message if provided
-            customDeathMessage = deathMessage;
+            if (GameManager.Instance != null) goldLostOnDeath = GameManager.Instance.GetUnsavedGold();
             Die();
         }
     }
 
-    public void Heal(float amount)
-    {
-        if (isDead) return;
+    // CASINO MODE: External damage DISABLED - timer is the only damage source
+    public void TakeDamage(float damage) { }
+    public void TakeDamage(float damage, string deathMessage) { }
+    public void TakeDamage(float damage, string deathMessage, bool bypassProtection) { }
 
-        currentHealth += amount;
-        currentHealth = Mathf.Min(maxHealth, currentHealth);
+    // CASINO MODE: Healing DISABLED
+    public void Heal(float amount) { }
+    public void HealToFull() { }
 
-        if (UIManager.Instance != null)
-        {
-            UIManager.Instance.ShowLootNotification($"+{amount} HP", new Color(0.3f, 1f, 0.4f));
-        }
-    }
-
-    public void HealToFull()
-    {
-        if (isDead) return;
-        currentHealth = maxHealth;
-    }
-
-    public void ApplyMaxHealthBuff(float duration)
-    {
-        hasMaxHealthBuff = true;
-        maxHealthBuffTimeRemaining = duration;
-        currentHealth = maxHealth;
-        Debug.Log($"Max health buff applied for {duration} seconds!");
-    }
-
-    public bool HasMaxHealthBuff() => hasMaxHealthBuff;
-    public float GetMaxHealthBuffTimeRemaining() => maxHealthBuffTimeRemaining;
+    // CASINO MODE: Health buffs DISABLED
+    public void ApplyMaxHealthBuff(float duration) { }
+    public bool HasMaxHealthBuff() => false;
+    public float GetMaxHealthBuffTimeRemaining() => 0f;
 
     void Die()
     {
@@ -394,6 +356,12 @@ public class PlayerHealth : MonoBehaviour
         if (UIManager.Instance != null)
         {
             UIManager.Instance.ShowLootNotification("YOU DIED!", Color.red);
+        }
+
+        // Play casino game over sound
+        if (CasinoAudioManager.Instance != null)
+        {
+            CasinoAudioManager.Instance.PlayGameOver();
         }
     }
 
@@ -423,12 +391,6 @@ public class PlayerHealth : MonoBehaviour
 
         // KEEP XP/Level on death (players retain progression)
         // LevelingSystem.Instance.ResetProgress(); // REMOVED - players keep XP
-
-        // Reset quests
-        if (QuestSystem.Instance != null)
-        {
-            QuestSystem.Instance.ResetQuests();
-        }
 
         // Clear food inventory
         if (FoodInventory.Instance != null)

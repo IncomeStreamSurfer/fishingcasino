@@ -89,7 +89,16 @@ public class ConsoleCommands : MonoBehaviour
             { "spawn", CmdSpawn },
             { "god", CmdGodMode },
             { "speed", CmdSpeed },
-            { "endstorm", CmdEndStorm }
+            { "endstorm", CmdEndStorm },
+            // Casino commands
+            { "deposit", CmdDeposit },
+            { "cash", CmdCash },
+            { "addgold", CmdAddGold },
+            { "wallet", CmdWallet },
+            { "session", CmdSession },
+            { "convert", CmdConvert },
+            { "resetcasino", CmdResetCasino },
+            { "casino", CmdCasinoHelp }
         };
     }
 
@@ -264,6 +273,12 @@ public class ConsoleCommands : MonoBehaviour
         LogOutput("Utility:");
         LogOutput("  clear - Clear console output");
         LogOutput("  help - Show this help message");
+        LogOutput("");
+        LogOutput("Casino / Funds (type 'casino' for details):");
+        LogOutput("  deposit [amount] - Add test USD (e.g., 'deposit 100')");
+        LogOutput("  addgold [amount] - Add test gold to session");
+        LogOutput("  wallet - Show all balances");
+        LogOutput("  cash - Show real money balance");
     }
 
     void CmdClear(string[] args)
@@ -517,6 +532,200 @@ public class ConsoleCommands : MonoBehaviour
     {
         LogOutput("Speed command not implemented yet.");
         LogOutput("(Would need to modify player movement script)");
+    }
+
+    // ============================================
+    // CASINO / FUNDS COMMANDS
+    // ============================================
+
+    void CmdCasinoHelp(string[] args)
+    {
+        LogOutput("=== CASINO / FUNDS COMMANDS ===");
+        LogOutput("  deposit [amount] - Add test money (e.g., 'deposit 100')");
+        LogOutput("  cash - Show current real money balance");
+        LogOutput("  addgold [amount] - Add test gold to session");
+        LogOutput("  wallet - Show all wallet balances");
+        LogOutput("  session [amount] - Start session with gold");
+        LogOutput("  convert [amount] - Convert USD to gold");
+        LogOutput("  resetcasino - Clear all casino data");
+    }
+
+    void CmdDeposit(string[] args)
+    {
+        if (FundsManager.Instance == null)
+        {
+            LogOutput("ERROR: FundsManager not found - casino system not active");
+            return;
+        }
+
+        if (!FundsManager.Instance.IsTestMode())
+        {
+            LogOutput("ERROR: Test mode is disabled. Cannot add test funds.");
+            return;
+        }
+
+        if (args.Length == 0)
+        {
+            LogOutput("Usage: deposit [amount] - Add test USD balance");
+            LogOutput($"Current test balance: ${FundsManager.Instance.GetTestBalance():F2}");
+            return;
+        }
+
+        if (float.TryParse(args[0], out float amount))
+        {
+            FundsManager.Instance.AddTestFunds(amount);
+            LogOutput($"[TEST] Added ${amount:F2} to balance");
+            LogOutput($"New real balance: ${FundsManager.Instance.GetRealBalance():F2}");
+        }
+        else
+        {
+            LogOutput("ERROR: Invalid amount. Use 'deposit [amount]'");
+        }
+    }
+
+    void CmdCash(string[] args)
+    {
+        if (FundsManager.Instance == null)
+        {
+            LogOutput("ERROR: FundsManager not found - casino system not active");
+            return;
+        }
+
+        LogOutput($"=== REAL MONEY BALANCE ===");
+        LogOutput($"  Balance: ${FundsManager.Instance.GetRealBalance():F2}");
+        LogOutput($"  Total Deposited: ${FundsManager.Instance.GetTotalDeposited():F2}");
+        LogOutput($"  Total Withdrawn: ${FundsManager.Instance.GetTotalWithdrawn():F2}");
+        if (FundsManager.Instance.IsTestMode())
+        {
+            LogOutput($"  [TEST] Fake balance: ${FundsManager.Instance.GetTestBalance():F2}");
+        }
+    }
+
+    void CmdAddGold(string[] args)
+    {
+        if (FundsManager.Instance == null)
+        {
+            LogOutput("ERROR: FundsManager not found - casino system not active");
+            return;
+        }
+
+        if (!FundsManager.Instance.IsTestMode())
+        {
+            LogOutput("ERROR: Test mode is disabled. Cannot add test gold.");
+            return;
+        }
+
+        if (args.Length == 0)
+        {
+            LogOutput("Usage: addgold [amount] - Add test gold to session");
+            return;
+        }
+
+        if (int.TryParse(args[0], out int amount))
+        {
+            FundsManager.Instance.AddTestGold(amount);
+            LogOutput($"[TEST] Added {amount}g to session");
+            LogOutput($"Session gold: {FundsManager.Instance.GetSessionGold()}g");
+        }
+        else
+        {
+            LogOutput("ERROR: Invalid amount. Use 'addgold [amount]'");
+        }
+    }
+
+    void CmdWallet(string[] args)
+    {
+        if (FundsManager.Instance == null)
+        {
+            LogOutput("ERROR: FundsManager not found - casino system not active");
+            return;
+        }
+
+        LogOutput($"=== CASINO WALLET ===");
+        LogOutput($"  Real Balance: ${FundsManager.Instance.GetRealBalance():F2}");
+        LogOutput($"  Session Gold (AT RISK): {FundsManager.Instance.GetSessionGold()}g");
+        LogOutput($"  Wallet Gold (SAFE): {FundsManager.Instance.GetWalletGold()}g");
+        LogOutput($"  Total Gold: {FundsManager.Instance.GetTotalGold()}g");
+        LogOutput($"  Gold Value: ${FundsManager.Instance.GetGoldValueUSD(FundsManager.Instance.GetTotalGold()):F2}");
+    }
+
+    void CmdSession(string[] args)
+    {
+        if (FundsManager.Instance == null)
+        {
+            LogOutput("ERROR: FundsManager not found - casino system not active");
+            return;
+        }
+
+        if (args.Length == 0)
+        {
+            LogOutput($"Session gold: {FundsManager.Instance.GetSessionGold()}g");
+            LogOutput($"Usage: session [amount] - Start session with gold from wallet");
+            return;
+        }
+
+        if (int.TryParse(args[0], out int amount))
+        {
+            if (FundsManager.Instance.StartSession(amount))
+            {
+                LogOutput($"Session started with {amount}g");
+                LogOutput($"Session: {FundsManager.Instance.GetSessionGold()}g | Wallet: {FundsManager.Instance.GetWalletGold()}g");
+            }
+            else
+            {
+                LogOutput("ERROR: Insufficient wallet gold to start session");
+            }
+        }
+        else
+        {
+            LogOutput("ERROR: Invalid amount. Use 'session [amount]'");
+        }
+    }
+
+    void CmdConvert(string[] args)
+    {
+        if (FundsManager.Instance == null)
+        {
+            LogOutput("ERROR: FundsManager not found - casino system not active");
+            return;
+        }
+
+        if (args.Length == 0)
+        {
+            LogOutput($"Usage: convert [usd_amount] - Convert USD to gold (rate: $1 = {FundsManager.USD_TO_GOLD_RATE}g)");
+            return;
+        }
+
+        if (float.TryParse(args[0], out float amount))
+        {
+            if (FundsManager.Instance.ConvertToGold(amount))
+            {
+                int goldGained = Mathf.FloorToInt(amount * FundsManager.USD_TO_GOLD_RATE);
+                LogOutput($"Converted ${amount:F2} to {goldGained}g");
+                LogOutput($"Wallet gold: {FundsManager.Instance.GetWalletGold()}g");
+            }
+            else
+            {
+                LogOutput("ERROR: Insufficient real balance for conversion");
+            }
+        }
+        else
+        {
+            LogOutput("ERROR: Invalid amount. Use 'convert [amount]'");
+        }
+    }
+
+    void CmdResetCasino(string[] args)
+    {
+        if (FundsManager.Instance == null)
+        {
+            LogOutput("ERROR: FundsManager not found - casino system not active");
+            return;
+        }
+
+        FundsManager.Instance.ClearAllData();
+        LogOutput("[CASINO] All data cleared!");
+        LogOutput("Real balance, session gold, and wallet gold reset to 0");
     }
 
     // Helper method to format time nicely

@@ -186,7 +186,7 @@ public class FishBuffSystem : MonoBehaviour
                     if (PlayerHealth.Instance != null)
                     {
                         // Bypass health protection - poison cannot be prevented!
-                        PlayerHealth.Instance.TakeDamage(1f, "", true);
+                        // CASINO MODE: Poison disabled - PlayerHealth.Instance.TakeDamage(1f, "", true);
                     }
                 }
             }
@@ -508,7 +508,7 @@ public class FishBuffSystem : MonoBehaviour
     // Health protection (for Snapper's Delight)
     public bool HasHealthProtection()
     {
-        return IsBuffActive(FishBuffType.SnappersDelight);
+        return false; // CASINO MODE: Timer cannot be stopped!
     }
 
     // Double catch (for Seahorse's Bounty)

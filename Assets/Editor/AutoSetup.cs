@@ -77,12 +77,25 @@ public class AutoSetup
         // Player with proper human proportions
         CreatePlayer();
 
-        // Spawn NPC - greets the naked player
-        CreateSpawnNPC();
+        // Spawn NPC - greets the naked player (disabled for casino version)
+        // CreateSpawnNPC();
 
         // IMPORTANT: Create MainMenu FIRST so other systems can check GameStarted
         GameObject mainMenu = new GameObject("MainMenu");
         mainMenu.AddComponent<MainMenu>();
+
+        // CASINO SYSTEMS - Add casino menu and gold systems
+        GameObject casinoMenu = new GameObject("CasinoMainMenu");
+        casinoMenu.AddComponent<CasinoMainMenu>();
+
+        GameObject fundsManager = new GameObject("FundsManager");
+        fundsManager.AddComponent<FundsManager>();
+
+        GameObject goldSystem = new GameObject("GoldSystem");
+        goldSystem.AddComponent<GoldSystem>();
+
+        GameObject casinoOdds = new GameObject("CasinoOddsManager");
+        casinoOdds.AddComponent<CasinoOddsManager>();
 
         // Pause Menu (ESC to open - Save/Load/Quit)
         GameObject pauseMenu = new GameObject("PauseMenu");
@@ -118,9 +131,9 @@ public class AutoSetup
         GameObject ls = new GameObject("LevelingSystem");
         ls.AddComponent<LevelingSystem>();
 
-        // Quest System
-        GameObject qs = new GameObject("QuestSystem");
-        qs.AddComponent<QuestSystem>();
+        // Quest System (disabled - QuestSystem class removed for casino version)
+        // GameObject qs = new GameObject("QuestSystem");
+        // qs.AddComponent<QuestSystem>();
 
         // Realm Manager (handles portal teleportation between realms)
         GameObject rm = new GameObject("RealmManager");
@@ -193,17 +206,17 @@ public class AutoSetup
         // BBQ Station at end of dock
         CreateBBQ();
 
-        // Chef NPC (random location on beach)
-        CreateChefNPC();
+        // Chef NPC (disabled for casino version)
+        // CreateChefNPC();
 
-        // Fish Connoisseur NPC (random location on beach)
-        CreateFishConnoisseurNPC();
+        // Fish Connoisseur NPC (disabled for casino version)
+        // CreateFishConnoisseurNPC();
 
         // Quest NPC on the dock
         CreateQuestNPC();
 
-        // Goldie Banks - Rastafarian who walks on the beach
-        CreateGoldieBanks();
+        // Goldie Banks (disabled for casino version)
+        // CreateGoldieBanks();
 
         // Beach Towel - Rest spot for health regen
         CreateBeachTowel();
@@ -2562,6 +2575,8 @@ public class AutoSetup
         board.AddComponent<DropRatesSign>();
     }
 
+    // NPC creation methods disabled - NPC classes removed for casino version
+    /*
     static void CreateChefNPC()
     {
         // Check if Chef already exists
@@ -2604,6 +2619,7 @@ public class AutoSetup
         goldie.transform.position = new Vector3(15f, 1.6f, 20f); // Starting position on the beach
         goldie.AddComponent<GoldieBanksNPC>();
     }
+    */
 
     static void CreateBeachTowel()
     {
@@ -2994,6 +3010,8 @@ public class AutoSetup
         Object.DestroyImmediate(markerStick.GetComponent<Collider>());
     }
 
+    // SpawnNPC disabled - class removed for casino version
+    /*
     static void CreateSpawnNPC()
     {
         // NPC who comments on player being naked - positioned near spawn
@@ -3003,6 +3021,7 @@ public class AutoSetup
         npc.transform.rotation = Quaternion.Euler(0, -120, 0);  // Facing toward spawn location
         npc.AddComponent<SpawnNPC>();
     }
+    */
 
     static void SetupCamera()
     {
@@ -4419,8 +4438,8 @@ public class AutoSetup
             Object.DestroyImmediate(hanging.GetComponent<Collider>());
         }
 
-        // Add shop NPC component
-        shelter.AddComponent<IceRealmShopNPC>();
+        // Add shop NPC component (disabled - IceRealmShopNPC removed for casino version)
+        // shelter.AddComponent<IceRealmShopNPC>();
 
         // Create the native elder NPC - sitting by the fire
         CreateIceRealmShopkeeper(shelter.transform, new Vector3(2f, 0, 0));
@@ -4890,8 +4909,8 @@ public class AutoSetup
         fl.intensity = 2f;
         fl.range = 8f;
 
-        // Add NPC component
-        shop.AddComponent<WeaponShopNPC>();
+        // Add NPC component (disabled - WeaponShopNPC removed for casino version)
+        // shop.AddComponent<WeaponShopNPC>();
 
         // Create Pik NPC - positioned visibly in front
         CreatePikNPC(shop.transform, new Vector3(1.5f, 0, 2f));
@@ -6220,8 +6239,8 @@ public class AutoSetup
         feather.GetComponent<Renderer>().sharedMaterial = featherMat;
         Object.DestroyImmediate(feather.GetComponent<Collider>());
 
-        // Add jungle shop functionality
-        npc.AddComponent<JungleShopNPC>();
+        // Add jungle shop functionality (disabled - JungleShopNPC removed for casino version)
+        // npc.AddComponent<JungleShopNPC>();
     }
 
     static void CreateJungleNPC(Transform parent, Vector3 localPos)

@@ -340,17 +340,6 @@ public class DropRatesSign : MonoBehaviour
         DrawDropItem(0, y, listArea.width, "Legendary Fish", "0.9%", new Color(1f, 0.75f, 0.2f)); y += 20;
         DrawDropItem(0, y, listArea.width, "Mythic Fish", "0.1%", new Color(1f, 0.35f, 0.35f)); y += 30;
 
-        // ROD BONUS
-        GUI.Label(new Rect(0, y, listArea.width, 20), "ROD RARITY BONUSES", cachedSectionStyle);
-        y += 25;
-
-        DrawDropItem(0, y, listArea.width, "Basic Rod", "+0%", Color.gray); y += 20;
-        DrawDropItem(0, y, listArea.width, "Bronze Rod (Lvl 10)", "+5%", new Color(0.8f, 0.5f, 0.2f)); y += 20;
-        DrawDropItem(0, y, listArea.width, "Silver Rod (Lvl 40)", "+10%", new Color(0.75f, 0.75f, 0.8f)); y += 20;
-        DrawDropItem(0, y, listArea.width, "Golden Rod (Lvl 100)", "+15%", new Color(1f, 0.85f, 0.2f)); y += 20;
-        DrawDropItem(0, y, listArea.width, "Legendary Rod (Lvl 175)", "+20%", new Color(0.8f, 0.4f, 1f)); y += 20;
-        DrawDropItem(0, y, listArea.width, "Epic Rod (Lvl 250)", "+25%", new Color(1f, 0.5f, 0.3f)); y += 30;
-
         // BOTTLE EVENT
         GUI.Label(new Rect(0, y, listArea.width, 20), "BOTTLE EVENT (1% per cast)", cachedSectionStyle);
         y += 25;
@@ -359,7 +348,7 @@ public class DropRatesSign : MonoBehaviour
         DrawDropItem(0, y, listArea.width, "XP (10-10,000)", "~42%", new Color(0.3f, 1f, 0.5f)); y += 20;
         DrawDropItem(0, y, listArea.width, "Groovy Marlin Ring (+10 Lvl)", "10%", new Color(0.3f, 0.8f, 1f)); y += 20;
         DrawDropItem(0, y, listArea.width, "Golden Fishing Hat", "5%", new Color(1f, 0.85f, 0.2f)); y += 20;
-        DrawDropItem(0, y, listArea.width, "Epic Fishing Rod", "1%", new Color(0.6f, 0.2f, 0.8f)); y += 20;
+        DrawDropItem(0, y, listArea.width, "Legendary Treasure (75k coins)", "1%", new Color(0.6f, 0.2f, 0.8f)); y += 20;
         DrawDropItem(0, y, listArea.width, "JACKPOT (1,000,000 coins!)", "0.05%", new Color(1f, 0.85f, 0f)); y += 30;
 
         // SPECIAL MECHANICS

@@ -414,10 +414,9 @@ public class RenaCumbiaQueen : MonoBehaviour
             }
 
             // Give machete weapon
-            WeaponShopNPC weaponShop = FindObjectOfType<WeaponShopNPC>();
-            if (weaponShop != null)
+            if (WeaponSystem.Instance != null)
             {
-                weaponShop.UnlockWeapon("Machete");
+                WeaponSystem.Instance.UnlockWeapon("Machete");
             }
 
             if (UIManager.Instance != null)

@@ -8,8 +8,7 @@ public class UIManager : MonoBehaviour
     // UI State
     private bool inventoryOpen = false;
     private bool shopOpen = false;
-    private int selectedRodIndex = 0;
-    private int currentTab = 0; // 0=Equipment, 1=Quests, 2=Shop, 3=Wardrobe, 4=Gun Skins
+    private int currentTab = 0; // 0=Equipment, 1=Buffs, 2=Wardrobe, 3=Melee
 
     // Wardrobe data - tracks owned clothing items
     private List<WardrobeItem> ownedClothing = new List<WardrobeItem>();
@@ -17,21 +16,15 @@ public class UIManager : MonoBehaviour
 
     private List<HighscoreEntry> highscores = new List<HighscoreEntry>();
 
-    // Rod data - Basic (brown), Bronze (bronze metallic), Silver (silver metallic), Golden (golden glow), Legendary (purple glow), Epic (yellow smoke/glow)
-    private string[] rodNames = { "Basic Rod", "Bronze Rod", "Silver Rod", "Golden Rod", "Legendary Rod", "Epic Rod" };
+    // Rod data - Only Basic Rod (upgrade system removed)
+    private string[] rodNames = { "Basic Rod" };
     private Color[] rodColors = {
-        new Color(0.45f, 0.30f, 0.15f),   // Basic - brown wood
-        new Color(0.80f, 0.50f, 0.20f),   // Bronze - bronze metallic
-        new Color(0.85f, 0.85f, 0.90f),   // Silver - silver metallic
-        new Color(1f, 0.85f, 0.30f),      // Golden - golden
-        new Color(0.70f, 0.30f, 1f),      // Legendary - purple glow
-        new Color(1f, 0.95f, 0.20f)       // Epic - bright yellow
+        new Color(0.45f, 0.30f, 0.15f)    // Basic - brown wood
     };
-    private float[] rodMetallic = { 0.1f, 0.7f, 0.85f, 0.9f, 0.6f, 0.95f };  // Metallic sheen per rod
-    private float[] rodGlossiness = { 0.3f, 0.6f, 0.8f, 0.85f, 0.7f, 0.9f }; // Glossiness per rod
-    private bool[] rodHasGlow = { false, false, false, true, true, true };   // Whether rod glows
-    private bool[] rodHasSmoke = { false, false, false, false, false, true }; // Whether rod has smoke effect (Epic only)
-    private bool[] rodsUnlocked = { true, false, false, false, false, false };
+    private float[] rodMetallic = { 0.1f };   // Metallic sheen per rod
+    private float[] rodGlossiness = { 0.3f }; // Glossiness per rod
+    private bool[] rodHasGlow = { false };    // Whether rod glows
+    private bool[] rodHasSmoke = { false };   // Whether rod has smoke effect
 
     // Shop items
     private ShopItem[] shopItems;
@@ -64,18 +57,11 @@ public class UIManager : MonoBehaviour
     private string lootNotificationText = "";
     private Color lootNotificationColor = Color.white;
 
-    // Rod unlock notification
-    private float rodUnlockNotificationTime = 0f;
 
     // NPC Dialog
     private bool npcDialogOpen = false;
     private string currentNPCName = "";
 
-    // Quest tracker visibility
-    private bool questTrackerHidden = false;
-
-    // Draggable/Resizable Quest Tracker window
-    private DraggableWindow questTrackerWindow;
 
     // Close button style
     private GUIStyle closeButtonStyle;
@@ -136,18 +122,6 @@ public class UIManager : MonoBehaviour
     void Initialize()
     {
         InitStyles();
-
-        // Initialize draggable quest tracker window (top right corner)
-        float questWidth = 220;
-        float questHeight = 80;
-        float questX = Screen.width - questWidth - 10;
-        float questY = 160;
-        questTrackerWindow = new DraggableWindow(
-            new Rect(questX, questY, questWidth, questHeight),
-            new Vector2(180, 60),   // Min size
-            new Vector2(350, 150)   // Max size
-        );
-
         initialized = true;
     }
 
@@ -159,11 +133,6 @@ public class UIManager : MonoBehaviour
             new ShopItem("Bait Pack (10)", "Basic bait for fishing", 50, ShopItemType.Consumable),
             new ShopItem("Premium Bait (10)", "Attracts rare fish", 200, ShopItemType.Consumable),
             new ShopItem("Lucky Charm", "+5% rare fish chance for 10 min", 500, ShopItemType.Consumable),
-            new ShopItem("Bronze Rod", "Slightly better rod", 100, ShopItemType.Rod),
-            new ShopItem("Silver Rod", "Good quality rod", 500, ShopItemType.Rod),
-            new ShopItem("Golden Rod", "Excellent rod", 2000, ShopItemType.Rod),
-            new ShopItem("Legendary Rod", "The best rod money can buy", 10000, ShopItemType.Rod),
-            new ShopItem("Epic Rod", "Glowing yellow masterpiece!", 100000, ShopItemType.Rod),
             new ShopItem("XP Boost (1hr)", "Double XP for 1 hour", 1000, ShopItemType.Consumable),
             new ShopItem("Fish Finder", "Shows fish locations for 5 min", 750, ShopItemType.Consumable),
             new ShopItem("Tackle Box", "Store more bait types", 1500, ShopItemType.Consumable),
@@ -319,38 +288,9 @@ public class UIManager : MonoBehaviour
             rodDropdownOpen = false;
         }
 
-        // Rod unlocks - Level-based system
-        if (LevelingSystem.Instance != null)
-        {
-            int currentLevel = LevelingSystem.Instance.GetLevel();
-
-            // Check each rod and trigger notification if newly unlocked
-            // Bronze Rod: Level 25
-            if (currentLevel >= 25 && !rodsUnlocked[1]) { rodsUnlocked[1] = true; ShowRodUnlockNotification(); }
-            // Silver Rod: Level 55
-            if (currentLevel >= 55 && !rodsUnlocked[2]) { rodsUnlocked[2] = true; ShowRodUnlockNotification(); }
-            // Golden Rod: Level 100
-            if (currentLevel >= 100 && !rodsUnlocked[3]) { rodsUnlocked[3] = true; ShowRodUnlockNotification(); }
-            // Legendary Rod: Level 150
-            if (currentLevel >= 150 && !rodsUnlocked[4]) { rodsUnlocked[4] = true; ShowRodUnlockNotification(); }
-            // Epic Rod: Level 200
-            if (currentLevel >= 200 && !rodsUnlocked[5]) { rodsUnlocked[5] = true; ShowRodUnlockNotification(); }
-        }
-
-        // Check for epic rod from bottle (unlocks Legendary when obtained this way)
-        if (BottleEventSystem.Instance != null && BottleEventSystem.Instance.hasEpicFishingRod)
-        {
-            if (!rodsUnlocked[4])
-            {
-                rodsUnlocked[4] = true; // Legendary rod from bottle
-                ShowRodUnlockNotification();
-            }
-        }
-
         // Update notification timers
         if (levelUpNotificationTime > 0) levelUpNotificationTime -= Time.deltaTime;
         if (lootNotificationTime > 0) lootNotificationTime -= Time.deltaTime;
-        if (rodUnlockNotificationTime > 0) rodUnlockNotificationTime -= Time.deltaTime;
 
         // Check for nearby NPCs periodically
         npcCheckTimer += Time.deltaTime;
@@ -388,12 +328,6 @@ public class UIManager : MonoBehaviour
         Vector3 playerPos = GameCache.GetPlayerPosition();
 
         // Check cached NPC references from GameCache instead of Find() calls
-        if (GameCache.GoldieBanks != null && GameCache.IsPlayerInRange(GameCache.GoldieBanks.transform.position, NPC_SELL_RANGE))
-        {
-            isNearNPC = true;
-            nearbyNPCName = "Goldie Banks";
-            return;
-        }
         if (GameCache.ClothingShop != null && GameCache.IsPlayerInRange(GameCache.ClothingShop.transform.position, NPC_SELL_RANGE))
         {
             isNearNPC = true;
@@ -429,10 +363,6 @@ public class UIManager : MonoBehaviour
         lootNotificationTime = 3f;
     }
 
-    public void ShowRodUnlockNotification()
-    {
-        rodUnlockNotificationTime = 4f;
-    }
 
     public void OpenNPCDialog(string npcName)
     {
@@ -554,110 +484,13 @@ public class UIManager : MonoBehaviour
         float textX = dialogX + 72;
         float textWidth = dialogWidth - 82;
 
-        // Check quest state
-        bool hasPendingQuest = QuestSystem.Instance != null && QuestSystem.Instance.HasPendingQuest();
-        bool hasActiveQuest = QuestSystem.Instance != null && QuestSystem.Instance.HasActiveQuest();
+        // Simple NPC greeting (no quests)
+        GUI.Label(new Rect(textX, dialogY + 30, textWidth, 42),
+            "\"Hello there! How can I help you today?\"", dialogTextStyle);
 
-        if (hasPendingQuest)
+        if (GUI.Button(new Rect(dialogX + (dialogWidth - 90) / 2, dialogY + dialogHeight - 42, 90, 28), "CLOSE", buttonStyle))
         {
-            Quest quest = QuestSystem.Instance.GetPendingQuest();
-
-            // Greeting - smaller
-            GUI.Label(new Rect(textX, dialogY + 30, textWidth, 18),
-                "\"Ahoy there, young angler!\"", dialogTextStyle);
-
-            // Quest offer
-            GUIStyle questTitleStyle = new GUIStyle(dialogTextStyle);
-            questTitleStyle.normal.textColor = new Color(1f, 0.85f, 0.4f); // Gold
-            questTitleStyle.fontStyle = FontStyle.Bold;
-            questTitleStyle.fontSize = 11; // Smaller
-
-            GUI.Label(new Rect(textX, dialogY + 50, textWidth, 18), quest.questName, questTitleStyle);
-
-            // Quest description - smaller
-            GUI.Label(new Rect(textX, dialogY + 70, textWidth, 36), quest.description, dialogTextStyle);
-
-            // Rewards
-            GUIStyle rewardStyle = new GUIStyle(dialogTextStyle);
-            rewardStyle.normal.textColor = new Color(0.5f, 1f, 0.5f);
-            rewardStyle.fontSize = 9; // Smaller
-
-            GUI.Label(new Rect(textX, dialogY + 108, textWidth, 14),
-                $"Rewards: {quest.xpReward} XP, {quest.coinReward} coins", rewardStyle);
-
-            // Level indicator
-            GUIStyle levelStyle = new GUIStyle(dialogTextStyle);
-            levelStyle.normal.textColor = new Color(0.7f, 0.7f, 0.9f);
-            levelStyle.fontSize = 9; // Smaller
-
-            GUI.Label(new Rect(textX, dialogY + 124, textWidth, 14),
-                $"Quest Level: {quest.questLevel}", levelStyle);
-
-            // Accept / Decline buttons - smaller
-            if (GUI.Button(new Rect(dialogX + 70, dialogY + dialogHeight - 42, 90, 28), "ACCEPT", buttonStyle))
-            {
-                QuestSystem.Instance.AcceptQuest();
-                ShowLootNotification("Quest Accepted!", new Color(0.3f, 1f, 0.5f));
-                CloseNPCDialog();
-            }
-
-            if (GUI.Button(new Rect(dialogX + 175, dialogY + dialogHeight - 42, 90, 28), "DECLINE", buttonStyle))
-            {
-                QuestSystem.Instance.DeclineQuest();
-                CloseNPCDialog();
-            }
-        }
-        else if (hasActiveQuest)
-        {
-            Quest quest = QuestSystem.Instance.GetActiveQuest();
-
-            // In progress message
-            GUI.Label(new Rect(textX, dialogY + 30, textWidth, 18),
-                "\"Still working on that task, eh?\"", dialogTextStyle);
-
-            GUIStyle questTitleStyle = new GUIStyle(dialogTextStyle);
-            questTitleStyle.normal.textColor = new Color(1f, 0.85f, 0.4f); // Gold
-            questTitleStyle.fontStyle = FontStyle.Bold;
-            questTitleStyle.fontSize = 11; // Smaller
-
-            GUI.Label(new Rect(textX, dialogY + 56, textWidth, 18), quest.questName, questTitleStyle);
-
-            // Progress
-            GUIStyle progressStyle = new GUIStyle(dialogTextStyle);
-            progressStyle.normal.textColor = new Color(0.5f, 1f, 0.5f);
-            progressStyle.fontSize = 10; // Smaller
-
-            GUI.Label(new Rect(textX, dialogY + 78, textWidth, 18),
-                $"Progress: {quest.currentAmount} / {quest.requiredAmount}", progressStyle);
-
-            // Progress bar - smaller
-            float barWidth = 140;
-            float progress = (float)quest.currentAmount / quest.requiredAmount;
-            GUI.DrawTexture(new Rect(textX, dialogY + 98, barWidth, 12),
-                MakeTexture(2, 2, new Color(0.2f, 0.2f, 0.2f)));
-            GUI.DrawTexture(new Rect(textX + 2, dialogY + 100, (barWidth - 4) * progress, 8),
-                MakeTexture(2, 2, new Color(0.3f, 0.8f, 0.4f)));
-
-            // Encouragement
-            GUI.Label(new Rect(textX, dialogY + 118, textWidth, 30),
-                "\"Keep fishing! Bring me those fish!\"", dialogTextStyle);
-
-            // Close button only - smaller
-            if (GUI.Button(new Rect(dialogX + (dialogWidth - 90) / 2, dialogY + dialogHeight - 42, 90, 28), "CLOSE", buttonStyle))
-            {
-                CloseNPCDialog();
-            }
-        }
-        else
-        {
-            // No quest available
-            GUI.Label(new Rect(textX, dialogY + 30, textWidth, 42),
-                "\"I don't have any work for you right now. Come back soon!\"", dialogTextStyle);
-
-            if (GUI.Button(new Rect(dialogX + (dialogWidth - 90) / 2, dialogY + dialogHeight - 42, 90, 28), "CLOSE", buttonStyle))
-            {
-                CloseNPCDialog();
-            }
+            CloseNPCDialog();
         }
 
         // Right-click outside dialog to close
@@ -684,7 +517,7 @@ public class UIManager : MonoBehaviour
 
         // Rod slot - cache rect for click detection
         rodSlotRect = new Rect(barX, barY, 46, 46);
-        DrawEquipmentSlot(rodSlotRect, "ROD", rodColors[selectedRodIndex]);
+        DrawEquipmentSlot(rodSlotRect, "ROD", rodColors[0]); // Always Basic Rod
 
         // Check for rod slot click
         if (Event.current.type == EventType.MouseDown && Event.current.button == 0)
@@ -759,9 +592,6 @@ public class UIManager : MonoBehaviour
         // XP Bar (top center)
         DrawXPBar();
 
-        // Quest tracker (top right)
-        DrawQuestTracker();
-
         // Rod/Weapon dropdown (draw after HUD so it overlays)
         if (rodDropdownOpen)
         {
@@ -778,7 +608,7 @@ public class UIManager : MonoBehaviour
         // Draw rod icon if this is the ROD slot
         if (label == "ROD" && RodSprites.Instance != null)
         {
-            Texture2D rodIcon = RodSprites.Instance.GetRodTexture(selectedRodIndex);
+            Texture2D rodIcon = RodSprites.Instance.GetRodTexture(0); // Always Basic Rod
             if (rodIcon != null)
             {
                 GUI.DrawTexture(iconRect, rodIcon);
@@ -802,13 +632,123 @@ public class UIManager : MonoBehaviour
 
     void DrawWalletSlot(Rect rect)
     {
-        GUI.DrawTexture(rect, MakeTexture(2, 2, new Color(0.12f, 0.1f, 0.08f, 0.9f)));
+        // Casino-style wallet display - shows Session Gold, Wallet Gold, and Real Balance
+        // This is a wider panel that replaces the simple gold display
 
-        int coins = GameManager.Instance != null ? GameManager.Instance.GetCoins() : 0;
+        // Check if FundsManager is available (casino mode)
+        if (FundsManager.Instance != null)
+        {
+            DrawCasinoWalletSlot(rect);
+        }
+        else
+        {
+            // Dual gold display - Session Gold (at risk) and Wallet Gold (safe)
+            float panelWidth = 140f;
+            float panelX = rect.x - 45f;
 
-        // Use cached styles instead of creating new ones
-        GUI.Label(new Rect(rect.x, rect.y + 8, rect.width, 25), FormatNumber(coins), cachedCoinStyle);
-        GUI.Label(new Rect(rect.x, rect.y + rect.height - 12, rect.width, 12), "GOLD", cachedSlotLabelStyle);
+            // Background
+            GUI.color = new Color(0.08f, 0.05f, 0.03f, 0.95f);
+            GUI.DrawTexture(new Rect(panelX, rect.y, panelWidth, rect.height), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+
+            // Get gold values from GoldSystem
+            int sessionGold = GoldSystem.Instance != null ? GoldSystem.Instance.GetSessionGold() : 0;
+            int walletGold = GoldSystem.Instance != null ? GoldSystem.Instance.GetWalletGold() : 0;
+
+            // Session Gold (orange - at risk)
+            GUIStyle sessionStyle = new GUIStyle(GUI.skin.label);
+            sessionStyle.fontSize = 11;
+            sessionStyle.fontStyle = FontStyle.Bold;
+            sessionStyle.alignment = TextAnchor.MiddleCenter;
+            sessionStyle.normal.textColor = new Color(1f, 0.6f, 0.2f); // Orange
+
+            GUI.Label(new Rect(panelX, rect.y + 2, panelWidth, 14), "SESSION (AT RISK)", sessionStyle);
+
+            GUIStyle sessionValueStyle = new GUIStyle(sessionStyle);
+            sessionValueStyle.fontSize = 14;
+            GUI.Label(new Rect(panelX, rect.y + 14, panelWidth, 18), FormatNumber(sessionGold) + "g", sessionValueStyle);
+
+            // Wallet Gold (green - safe)
+            GUIStyle walletStyle = new GUIStyle(sessionStyle);
+            walletStyle.normal.textColor = new Color(0.3f, 1f, 0.4f); // Green
+
+            GUI.Label(new Rect(panelX, rect.y + 34, panelWidth, 14), "WALLET (SAFE)", walletStyle);
+
+            GUIStyle walletValueStyle = new GUIStyle(walletStyle);
+            walletValueStyle.fontSize = 14;
+            GUI.Label(new Rect(panelX, rect.y + 46, panelWidth, 18), FormatNumber(walletGold) + "g", walletValueStyle);
+        }
+    }
+
+    void DrawCasinoWalletSlot(Rect rect)
+    {
+        // Expanded casino wallet display
+        float panelWidth = 140f;
+        float panelX = rect.x - 45f; // Shift left to accommodate wider panel
+
+        // Dark background with gold border glow
+        float pulse = 0.6f + Mathf.Sin(Time.time * 2f) * 0.2f;
+
+        // Outer glow
+        GUI.color = new Color(1f, 0.85f, 0.2f, 0.15f * pulse);
+        GUI.DrawTexture(new Rect(panelX - 3, rect.y - 3, panelWidth + 6, rect.height + 6), Texture2D.whiteTexture);
+
+        // Main background
+        GUI.color = new Color(0.08f, 0.05f, 0.03f, 0.95f);
+        GUI.DrawTexture(new Rect(panelX, rect.y, panelWidth, rect.height), Texture2D.whiteTexture);
+
+        // Gold border
+        GUI.color = new Color(1f, 0.85f, 0.2f, 0.7f * pulse);
+        DrawThinBorder(new Rect(panelX, rect.y, panelWidth, rect.height), 1);
+
+        GUI.color = Color.white;
+
+        // Get values from FundsManager
+        int sessionGold = FundsManager.Instance.GetSessionGold();
+        int walletGold = FundsManager.Instance.GetWalletGold();
+        float realBalance = FundsManager.Instance.GetRealBalance();
+
+        // Session Gold (at risk) - Red/Orange tint
+        GUIStyle sessionStyle = new GUIStyle();
+        sessionStyle.fontSize = 10;
+        sessionStyle.fontStyle = FontStyle.Bold;
+        sessionStyle.alignment = TextAnchor.MiddleLeft;
+        sessionStyle.normal.textColor = new Color(1f, 0.6f, 0.3f);
+
+        GUI.Label(new Rect(panelX + 5, rect.y + 2, panelWidth - 10, 14),
+            $"Session: {FormatNumber(sessionGold)}g", sessionStyle);
+
+        // Wallet Gold (safe) - Green tint
+        GUIStyle walletStyle = new GUIStyle();
+        walletStyle.fontSize = 10;
+        walletStyle.fontStyle = FontStyle.Bold;
+        walletStyle.alignment = TextAnchor.MiddleLeft;
+        walletStyle.normal.textColor = new Color(0.4f, 1f, 0.5f);
+
+        GUI.Label(new Rect(panelX + 5, rect.y + 16, panelWidth - 10, 14),
+            $"Wallet: {FormatNumber(walletGold)}g", walletStyle);
+
+        // Real Balance (withdrawable) - Bright green
+        GUIStyle realStyle = new GUIStyle();
+        realStyle.fontSize = 10;
+        realStyle.fontStyle = FontStyle.Bold;
+        realStyle.alignment = TextAnchor.MiddleLeft;
+        realStyle.normal.textColor = new Color(0.3f, 1f, 0.3f);
+
+        GUI.Label(new Rect(panelX + 5, rect.y + 30, panelWidth - 10, 14),
+            $"${realBalance:F2}", realStyle);
+    }
+
+    void DrawThinBorder(Rect rect, float thickness)
+    {
+        // Top
+        GUI.DrawTexture(new Rect(rect.x, rect.y, rect.width, thickness), Texture2D.whiteTexture);
+        // Bottom
+        GUI.DrawTexture(new Rect(rect.x, rect.y + rect.height - thickness, rect.width, thickness), Texture2D.whiteTexture);
+        // Left
+        GUI.DrawTexture(new Rect(rect.x, rect.y, thickness, rect.height), Texture2D.whiteTexture);
+        // Right
+        GUI.DrawTexture(new Rect(rect.x + rect.width - thickness, rect.y, thickness, rect.height), Texture2D.whiteTexture);
     }
 
     void DrawFishCountSlot(Rect rect)
@@ -863,69 +803,6 @@ public class UIManager : MonoBehaviour
         GUI.Label(new Rect(barX, barY, barWidth, barHeight), xpText, cachedXpStyle);
     }
 
-    void DrawQuestTracker()
-    {
-        if (QuestSystem.Instance == null) return;
-        if (questTrackerHidden) return; // Allow hiding
-
-        bool hasActiveQuest = QuestSystem.Instance.HasActiveQuest();
-        bool hasPendingQuest = QuestSystem.Instance.HasPendingQuest();
-
-        if (hasActiveQuest)
-        {
-            Quest quest = QuestSystem.Instance.GetActiveQuest();
-
-            // Update window (handles dragging and resizing)
-            questTrackerWindow.UpdateWindow();
-
-            Rect rect = questTrackerWindow.WindowRect;
-            float panelWidth = rect.width;
-            float panelHeight = rect.height;
-            float x = rect.x;
-            float y = rect.y;
-
-            // Background
-            GUI.DrawTexture(new Rect(x, y, panelWidth, panelHeight), frameTex);
-
-            // Title bar (draggable area)
-            GUI.DrawTexture(new Rect(x, y, panelWidth, 20), MakeTexture(2, 2, new Color(0.08f, 0.08f, 0.1f, 0.98f)));
-
-            // X close button
-            if (GUI.Button(new Rect(x + 2, y + 2, 16, 16), "X", closeButtonStyle))
-            {
-                questTrackerHidden = true;
-            }
-
-            GUIStyle titleStyle = new GUIStyle();
-            titleStyle.normal.textColor = new Color(1f, 0.9f, 0.5f);
-            titleStyle.fontSize = Mathf.Max(9, (int)(panelWidth * 0.045f));
-            titleStyle.fontStyle = FontStyle.Bold;
-            titleStyle.alignment = TextAnchor.MiddleCenter;
-
-            GUI.Label(new Rect(x, y + 2, panelWidth, 16), "Active Quest", titleStyle);
-
-            // Content area
-            float contentY = y + 24;
-
-            GUIStyle questStyle = new GUIStyle();
-            questStyle.normal.textColor = new Color(0.9f, 0.9f, 0.8f);
-            questStyle.fontSize = Mathf.Max(8, (int)(panelWidth * 0.04f));
-            questStyle.wordWrap = true;
-
-            GUI.Label(new Rect(x + 8, contentY, panelWidth - 16, 24), quest.questName, questStyle);
-
-            GUIStyle progressStyle = new GUIStyle();
-            progressStyle.normal.textColor = new Color(0.5f, 1f, 0.5f);
-            progressStyle.fontSize = Mathf.Max(8, (int)(panelWidth * 0.04f));
-
-            GUI.Label(new Rect(x + 8, contentY + 22, panelWidth - 16, 14), $"Progress: {quest.currentAmount}/{quest.requiredAmount}", progressStyle);
-
-            // Draw resize handle
-            questTrackerWindow.DrawResizeHandle();
-        }
-        // Don't show empty box for pending quests - removed the black empty box
-    }
-
     void DrawNotifications()
     {
         // Level up notification
@@ -972,20 +849,6 @@ public class UIManager : MonoBehaviour
             // Draw main text on top
             GUI.Label(new Rect(0, y, Screen.width, 35), lootNotificationText, lootStyle);
         }
-
-        // Rod unlock notification
-        if (rodUnlockNotificationTime > 0)
-        {
-            float alpha = Mathf.Min(1f, rodUnlockNotificationTime);
-            GUIStyle rodUnlockStyle = new GUIStyle();
-            rodUnlockStyle.normal.textColor = new Color(0.3f, 1f, 0.5f, alpha);
-            rodUnlockStyle.fontSize = 24;
-            rodUnlockStyle.fontStyle = FontStyle.Bold;
-            rodUnlockStyle.alignment = TextAnchor.MiddleCenter;
-
-            float y = Screen.height / 2.5f;
-            GUI.Label(new Rect(0, y, Screen.width, 35), "Well done matey! Try out this new rod, you've earned it!", rodUnlockStyle);
-        }
     }
 
     void DrawInventoryPanel()
@@ -1020,12 +883,12 @@ public class UIManager : MonoBehaviour
             }
         }
 
-        // Tabs - smaller
-        string[] tabs = { "Equipment", "Quests", "Buffs", "Wardrobe", "Melee" };
+        // Tabs - smaller (Quests removed)
+        string[] tabs = { "Equipment", "Buffs", "Wardrobe", "Melee" };
         for (int i = 0; i < tabs.Length; i++)
         {
             GUIStyle style = (i == currentTab) ? tabActiveStyle : tabStyle;
-            if (GUI.Button(new Rect(panelX + 4 + i * 52, panelY + 6, 50, 18), tabs[i], style))
+            if (GUI.Button(new Rect(panelX + 4 + i * 65, panelY + 6, 62, 18), tabs[i], style))
             {
                 currentTab = i;
             }
@@ -1037,22 +900,42 @@ public class UIManager : MonoBehaviour
         switch (currentTab)
         {
             case 0: DrawEquipmentTab(contentRect); break;
-            case 1: DrawQuestsTab(contentRect); break;
-            case 2: DrawFishBuffsTab(contentRect); break;
-            case 3: DrawWardrobeTab(contentRect); break;
-            case 4: DrawMeleeWeaponsTab(contentRect); break;
+            case 1: DrawFishBuffsTab(contentRect); break;
+            case 2: DrawWardrobeTab(contentRect); break;
+            case 3: DrawMeleeWeaponsTab(contentRect); break;
         }
     }
 
     void DrawEquipmentTab(Rect rect)
     {
-        // Left side - Rods
-        GUI.Label(new Rect(rect.x, rect.y, 120, 14), "FISHING RODS", headerStyle);
+        // Left side - Show the single fishing rod
+        GUI.Label(new Rect(rect.x, rect.y, 120, 14), "FISHING ROD", headerStyle);
 
-        for (int i = 0; i < rodNames.Length; i++)
+        // Draw the basic rod slot (single rod - no upgrade system)
+        Rect rodRect = new Rect(rect.x, rect.y + 16, 154, 26);
+        GUI.DrawTexture(rodRect, MakeTexture(2, 2, new Color(0.2f, 0.2f, 0.22f, 0.95f)));
+
+        // Draw rod icon from RodSprites
+        Texture2D rodIcon = RodSprites.Instance != null ? RodSprites.Instance.GetRodTexture(0) : null;
+        if (rodIcon != null)
         {
-            DrawRodSlot(new Rect(rect.x, rect.y + 16 + i * 28, 154, 26), i);
+            GUI.DrawTexture(new Rect(rodRect.x + 2, rodRect.y + 2, 22, 22), rodIcon);
         }
+        else
+        {
+            GUI.DrawTexture(new Rect(rodRect.x + 3, rodRect.y + 3, 20, 20), MakeTexture(2, 2, rodColors[0]));
+        }
+
+        GUIStyle nameStyle = new GUIStyle();
+        nameStyle.normal.textColor = rodColors[0];
+        nameStyle.fontSize = 9;
+        nameStyle.fontStyle = FontStyle.Bold;
+        GUI.Label(new Rect(rodRect.x + 26, rodRect.y + 2, 120, 12), rodNames[0], nameStyle);
+
+        GUIStyle statStyle2 = new GUIStyle();
+        statStyle2.fontSize = 8;
+        statStyle2.normal.textColor = new Color(0.4f, 0.8f, 0.4f);
+        GUI.Label(new Rect(rodRect.x + 26, rodRect.y + 14, 126, 10), "Your trusty fishing rod", statStyle2);
 
         // Right side - Stats & Special Items
         float rightX = rect.x + 164;
@@ -1064,11 +947,9 @@ public class UIManager : MonoBehaviour
 
         int level = LevelingSystem.Instance != null ? LevelingSystem.Instance.GetEffectiveLevel() : 1;
         long xp = LevelingSystem.Instance != null ? LevelingSystem.Instance.GetCurrentXP() : 0;
-        int questsDone = QuestSystem.Instance != null ? QuestSystem.Instance.GetCompletedQuestCount() : 0;
 
         GUI.Label(new Rect(rightX, rect.y + 22, 250, 14), $"Level: {level}", statStyle);
         GUI.Label(new Rect(rightX, rect.y + 36, 250, 14), $"Total XP: {FormatNumber(xp)}", statStyle);
-        GUI.Label(new Rect(rightX, rect.y + 50, 250, 14), $"Quests Completed: {questsDone}", statStyle);
 
         // Special Items
         GUI.Label(new Rect(rightX, rect.y + 72, 120, 18), "SPECIAL ITEMS", headerStyle);
@@ -1087,123 +968,11 @@ public class UIManager : MonoBehaviour
                 GUI.Label(new Rect(rightX, itemY, 250, 14), "★ Groovy Marlin Ring (+10 Levels)", statStyle);
                 itemY += 16;
             }
-            if (BottleEventSystem.Instance.hasEpicFishingRod)
-            {
-                statStyle.normal.textColor = new Color(0.8f, 0.4f, 1f);
-                GUI.Label(new Rect(rightX, itemY, 250, 14), "★ Epic Fishing Rod", statStyle);
-            }
         }
 
         // Highscores
         GUI.Label(new Rect(rightX, rect.y + 180, 120, 18), "HIGHSCORES", headerStyle);
         DrawHighscores(new Rect(rightX, rect.y + 200, 250, 100));
-    }
-
-    void DrawRodSlot(Rect rect, int rodIndex)
-    {
-        bool isSelected = selectedRodIndex == rodIndex;
-        bool isUnlocked = rodsUnlocked[rodIndex];
-
-        Color bgColor = isSelected ? new Color(0.2f, 0.2f, 0.22f, 0.95f) : new Color(0.12f, 0.12f, 0.14f, 0.9f);
-        if (!isUnlocked) bgColor = new Color(0.08f, 0.08f, 0.08f, 0.9f);
-
-        GUI.DrawTexture(rect, MakeTexture(2, 2, bgColor));
-
-        // Draw rod icon from RodSprites - smaller
-        Texture2D rodIcon = RodSprites.Instance != null ? RodSprites.Instance.GetRodTexture(rodIndex) : null;
-        if (rodIcon != null && isUnlocked)
-        {
-            GUI.DrawTexture(new Rect(rect.x + 2, rect.y + 2, 22, 22), rodIcon);
-        }
-        else
-        {
-            // Fallback to colored square if no icon or locked
-            Color iconColor = isUnlocked ? rodColors[rodIndex] : new Color(0.3f, 0.3f, 0.3f);
-            GUI.DrawTexture(new Rect(rect.x + 3, rect.y + 3, 20, 20), MakeTexture(2, 2, iconColor));
-        }
-
-        GUIStyle nameStyle = new GUIStyle();
-        nameStyle.normal.textColor = isUnlocked ? rodColors[rodIndex] : new Color(0.4f, 0.4f, 0.4f);
-        nameStyle.fontSize = 9; // Smaller
-        nameStyle.fontStyle = FontStyle.Bold;
-        GUI.Label(new Rect(rect.x + 26, rect.y + 2, 120, 12), rodNames[rodIndex], nameStyle);
-
-        GUIStyle statStyle = new GUIStyle();
-        statStyle.fontSize = 8; // Smaller
-
-        if (isUnlocked)
-        {
-            statStyle.normal.textColor = new Color(0.4f, 0.8f, 0.4f);
-            string bonus = $"Luck: +{rodIndex * 5}%";
-            if (rodIndex > 0) bonus += $" | Spd: +{rodIndex * 10}%";
-            GUI.Label(new Rect(rect.x + 26, rect.y + 14, 126, 10), bonus, statStyle);
-        }
-        else
-        {
-            statStyle.normal.textColor = new Color(0.8f, 0.3f, 0.3f);
-            int required = rodIndex == 1 ? 100 : rodIndex == 2 ? 500 : rodIndex == 3 ? 2000 : rodIndex == 4 ? 10000 : 100000;
-            GUI.Label(new Rect(rect.x + 26, rect.y + 14, 126, 10), $"Need: {FormatNumber(required)}g", statStyle);
-        }
-
-        if (isUnlocked && GUI.Button(rect, "", GUIStyle.none))
-        {
-            selectedRodIndex = rodIndex;
-        }
-    }
-
-    void DrawQuestsTab(Rect rect)
-    {
-        GUI.Label(new Rect(rect.x, rect.y, 160, 18), "ACTIVE QUEST", headerStyle);
-
-        if (QuestSystem.Instance != null && QuestSystem.Instance.HasActiveQuest())
-        {
-            Quest quest = QuestSystem.Instance.GetActiveQuest();
-
-            GUI.DrawTexture(new Rect(rect.x, rect.y + 22, 320, 65), MakeTexture(2, 2, new Color(0.12f, 0.1f, 0.08f, 0.9f)));
-
-            GUIStyle titleStyle = new GUIStyle();
-            titleStyle.normal.textColor = new Color(1f, 0.9f, 0.5f);
-            titleStyle.fontSize = 11;
-            titleStyle.fontStyle = FontStyle.Bold;
-
-            GUI.Label(new Rect(rect.x + 8, rect.y + 26, 300, 16), quest.questName, titleStyle);
-
-            GUIStyle descStyle = new GUIStyle(labelStyle);
-            descStyle.fontSize = 9;
-            descStyle.wordWrap = true;
-
-            GUI.Label(new Rect(rect.x + 8, rect.y + 42, 300, 16), quest.description, descStyle);
-
-            GUIStyle progressStyle = new GUIStyle();
-            progressStyle.normal.textColor = new Color(0.5f, 1f, 0.5f);
-            progressStyle.fontSize = 10;
-
-            GUI.Label(new Rect(rect.x + 8, rect.y + 62, 160, 16),
-                $"Progress: {quest.currentAmount}/{quest.requiredAmount}", progressStyle);
-
-            GUIStyle rewardStyle = new GUIStyle();
-            rewardStyle.normal.textColor = new Color(1f, 0.85f, 0.3f);
-            rewardStyle.fontSize = 9;
-
-            GUI.Label(new Rect(rect.x + 170, rect.y + 62, 150, 16),
-                $"Reward: {quest.xpReward} XP, {quest.coinReward}g", rewardStyle);
-        }
-        else
-        {
-            GUI.Label(new Rect(rect.x + 8, rect.y + 30, 250, 16), "No active quest. Talk to the NPC!", labelStyle);
-        }
-
-        // Completed quests
-        GUI.Label(new Rect(rect.x, rect.y + 100, 160, 18), "COMPLETED QUESTS", headerStyle);
-
-        int completed = QuestSystem.Instance != null ? QuestSystem.Instance.GetCompletedQuestCount() : 0;
-        GUI.Label(new Rect(rect.x + 8, rect.y + 122, 250, 16), $"Total Completed: {completed}", labelStyle);
-
-        // Quest NPC hint
-        GUIStyle hintStyle = new GUIStyle(labelStyle);
-        hintStyle.fontSize = 10;
-        GUI.Label(new Rect(rect.x, rect.y + 160, 320, 50),
-            "Visit the Quest NPC near the dock to receive new quests!\nComplete quests to earn XP and coins.", hintStyle);
     }
 
     // Fish Buffs scroll position
@@ -1390,18 +1159,6 @@ public class UIManager : MonoBehaviour
 
         GameManager.Instance.AddCoins(-item.price);
 
-        // Handle item effects
-        switch (item.itemType)
-        {
-            case ShopItemType.Rod:
-                if (item.name.Contains("Bronze") && !rodsUnlocked[1]) { rodsUnlocked[1] = true; ShowRodUnlockNotification(); }
-                else if (item.name.Contains("Silver") && !rodsUnlocked[2]) { rodsUnlocked[2] = true; ShowRodUnlockNotification(); }
-                else if (item.name.Contains("Golden") && !rodsUnlocked[3]) { rodsUnlocked[3] = true; ShowRodUnlockNotification(); }
-                else if (item.name.Contains("Legendary") && !rodsUnlocked[4]) { rodsUnlocked[4] = true; ShowRodUnlockNotification(); }
-                else if (item.name.Contains("Epic") && !rodsUnlocked[5]) { rodsUnlocked[5] = true; ShowRodUnlockNotification(); }
-                break;
-        }
-
         Debug.Log($"Purchased: {item.name}");
     }
 
@@ -1437,9 +1194,9 @@ public class UIManager : MonoBehaviour
         return num.ToString();
     }
 
-    public int GetSelectedRodIndex() { return selectedRodIndex; }
-    public float GetLuckBonus() { return selectedRodIndex * 0.05f; }
-    public float GetSpeedBonus() { return selectedRodIndex * 0.10f; }
+    public int GetSelectedRodIndex() { return 0; } // Always Basic Rod
+    public float GetLuckBonus() { return 0f; }     // No rod bonuses (upgrade system removed)
+    public float GetSpeedBonus() { return 0f; }    // No rod bonuses (upgrade system removed)
 
     // Rod cosmetic data getters for FishingRodAnimator
     public Color GetRodColor(int index) { return index >= 0 && index < rodColors.Length ? rodColors[index] : rodColors[0]; }
@@ -2024,52 +1781,39 @@ public class UIManager : MonoBehaviour
 
     void DrawDropdownRodItem(Rect rect, int rodIndex)
     {
-        bool isSelected = selectedRodIndex == rodIndex && !IsInWeaponMode();
-        bool isUnlocked = rodsUnlocked[rodIndex];
+        // Single rod - always selected (no upgrade system)
+        bool isSelected = !IsInWeaponMode();
 
         Color bgColor = isSelected ? new Color(0.2f, 0.3f, 0.25f, 0.95f) :
                         new Color(0.12f, 0.12f, 0.14f, 0.9f);
-        if (!isUnlocked) bgColor = new Color(0.08f, 0.08f, 0.08f, 0.9f);
 
         GUI.DrawTexture(rect, MakeTexture(2, 2, bgColor));
 
         // Rod icon
-        Texture2D rodIcon = RodSprites.Instance != null ? RodSprites.Instance.GetRodTexture(rodIndex) : null;
-        if (rodIcon != null && isUnlocked)
+        Texture2D rodIcon = RodSprites.Instance != null ? RodSprites.Instance.GetRodTexture(0) : null;
+        if (rodIcon != null)
         {
             GUI.DrawTexture(new Rect(rect.x + 4, rect.y + 4, 26, 26), rodIcon);
         }
         else
         {
-            Color iconColor = isUnlocked ? rodColors[rodIndex] : new Color(0.3f, 0.3f, 0.3f);
-            GUI.DrawTexture(new Rect(rect.x + 4, rect.y + 4, 26, 26), MakeTexture(2, 2, iconColor));
+            GUI.DrawTexture(new Rect(rect.x + 4, rect.y + 4, 26, 26), MakeTexture(2, 2, rodColors[0]));
         }
 
         // Rod name
         GUIStyle nameStyle = new GUIStyle();
-        nameStyle.normal.textColor = isUnlocked ? rodColors[rodIndex] : new Color(0.4f, 0.4f, 0.4f);
+        nameStyle.normal.textColor = rodColors[0];
         nameStyle.fontSize = 10;
         nameStyle.fontStyle = FontStyle.Bold;
-        GUI.Label(new Rect(rect.x + 36, rect.y + 4, 140, 14), rodNames[rodIndex], nameStyle);
+        GUI.Label(new Rect(rect.x + 36, rect.y + 4, 140, 14), rodNames[0], nameStyle);
 
-        // Stats or locked text
+        // Description
         GUIStyle statStyle = new GUIStyle();
         statStyle.fontSize = 8;
-        if (isUnlocked)
-        {
-            statStyle.normal.textColor = new Color(0.5f, 0.8f, 0.5f);
-            string bonus = $"Luck: +{rodIndex * 5}%";
-            if (rodIndex > 0) bonus += $" | Spd: +{rodIndex * 10}%";
-            GUI.Label(new Rect(rect.x + 36, rect.y + 18, 140, 12), bonus, statStyle);
-        }
-        else
-        {
-            statStyle.normal.textColor = new Color(0.8f, 0.3f, 0.3f);
-            int required = rodIndex == 1 ? 100 : rodIndex == 2 ? 500 : rodIndex == 3 ? 2000 : rodIndex == 4 ? 10000 : 100000;
-            GUI.Label(new Rect(rect.x + 36, rect.y + 18, 140, 12), $"Locked: {FormatNumber(required)}g", statStyle);
-        }
+        statStyle.normal.textColor = new Color(0.5f, 0.8f, 0.5f);
+        GUI.Label(new Rect(rect.x + 36, rect.y + 18, 140, 12), "Your trusty fishing rod", statStyle);
 
-        // Equipped indicator or button
+        // Equipped indicator or equip button
         if (isSelected)
         {
             GUIStyle equippedStyle = new GUIStyle();
@@ -2077,14 +1821,14 @@ public class UIManager : MonoBehaviour
             equippedStyle.fontStyle = FontStyle.Bold;
             equippedStyle.normal.textColor = new Color(0.4f, 0.9f, 0.4f);
             equippedStyle.alignment = TextAnchor.MiddleCenter;
-            GUI.Label(new Rect(rect.x + rect.width - 60, rect.y + 6, 56, 22), "✓ ACTIVE", equippedStyle);
+            GUI.Label(new Rect(rect.x + rect.width - 60, rect.y + 6, 56, 22), "ACTIVE", equippedStyle);
         }
-        else if (isUnlocked)
+        else
         {
+            // Not selected means we're in weapon mode - show equip button to switch back to rod
             if (GUI.Button(new Rect(rect.x + rect.width - 58, rect.y + 6, 54, 22), "EQUIP", buttonStyle))
             {
-                selectedRodIndex = rodIndex;
-                // Switch out of weapon mode if needed
+                // Switch out of weapon mode
                 if (WeaponSystem.Instance != null && WeaponSystem.Instance.IsInWeaponMode())
                 {
                     // Get player reference and re-enable fishing rod
@@ -2099,7 +1843,7 @@ public class UIManager : MonoBehaviour
                     }
                 }
                 rodDropdownOpen = false;
-                ShowLootNotification($"Equipped: {rodNames[rodIndex]}", rodColors[rodIndex]);
+                ShowLootNotification($"Equipped: {rodNames[0]}", rodColors[0]);
             }
         }
     }
@@ -2113,20 +1857,9 @@ public class UIManager : MonoBehaviour
 
         GUI.DrawTexture(rect, MakeTexture(2, 2, bgColor));
 
-        // Weapon icon (if available)
-        Texture2D weaponIcon = WeaponShopNPC.Instance != null ?
-            WeaponShopNPC.Instance.GetWeaponIcon(weapon.name) : null;
-
-        if (weaponIcon != null)
-        {
-            GUI.DrawTexture(new Rect(rect.x + 4, rect.y + 4, 26, 26), weaponIcon);
-        }
-        else
-        {
-            // Fallback colored square
-            GUI.DrawTexture(new Rect(rect.x + 4, rect.y + 4, 26, 26),
-                MakeTexture(2, 2, new Color(0.6f, 0.4f, 0.3f)));
-        }
+        // Weapon icon (fallback colored square since WeaponShopNPC was removed)
+        GUI.DrawTexture(new Rect(rect.x + 4, rect.y + 4, 26, 26),
+            MakeTexture(2, 2, new Color(0.6f, 0.4f, 0.3f)));
 
         // Weapon name
         GUIStyle nameStyle = new GUIStyle();
